@@ -377,6 +377,9 @@ button.lock[aria-pressed="true"], button.flip[aria-pressed="true"] { color: var(
 .is-pixel .px-off { opacity: .4; pointer-events: none; }
 .px-note { display: none; margin: 0; }
 .is-pixel .px-note { display: block; }
+.is-pixel .no-px, .is-pixel .px-hide { display: none !important; }
+.tile .art img.px { image-rendering: pixelated; object-fit: contain; }
+.fav img.px { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border-radius: 12px; outline: 1px solid var(--tile-edge); outline-offset: -1px; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 12px 10px; }
 .tiles-head { grid-column: 1 / -1; margin: 8px 0 -4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }

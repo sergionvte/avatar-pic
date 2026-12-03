@@ -17,7 +17,7 @@ tags: [avatar-pic, pendientes]
 - [x] 18 decoraciones nuevas en grupos (garabatos, divertidos, tech), 6 trazos nuevos y 7 texturas de papel.
 - [ ] Probar en Safari iOS las texturas (`mix-blend-mode` y `feDiffuseLighting` dentro de `<img>` y en el PNG exportado).
 - [x] Pixel art (64/128/256) y reflejar nariz y boca.
-- [ ] Pixel art: el modo Retro (64) todavía deja ojos y lentes como bloques; si se pide, afinarlo (umbral o grosor propios para esas piezas).
-- [ ] Pixel art en celular: cada cambio tarda ~0.6 s con CPU ×6 (sin congelar la pantalla). Si molesta, mover el cálculo a un Worker.
+- [x] Pixel art con sprites hechos a mano (~85 piezas) en vez de la conversión automática.
+- [ ] Pixel art: más sprites si se piden (pelo ondulado, rastas, trenzas, más prendas, arrugas, hoyuelos, variantes de peinado).
 - [ ] Si se piden: más papeles (cuaderno cuadriculado como textura, cartón) y trazo de acuarela.
 - [ ] Probar en un iPhone real la fluidez al deslizar los controles de proporciones.

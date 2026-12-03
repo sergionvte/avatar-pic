@@ -24,6 +24,9 @@
     { tab: "extras", key: "extra" }, { tab: "extras", key: "earrings" },
     { tab: "clothes", key: "shirt" }, { tab: "clothes", key: "shirtTone", kind: "tone" },
   ];
+  // Pixel art: groups with no sprites, and the proportions the sprites follow (the rest are greyed out).
+  const PX_HIDE = ["hairVar", "lines", "dimples"];
+  const PX_TRAITS = ["eyeGap", "featY", "faceW"];
   // Fields whose first swatch means "automatic" (stored as "").
   const AUTO = { beardTone: "sameAsHair", decoColor: "autoDeco" };
 
@@ -60,7 +63,7 @@
     s.seed = Math.abs(Math.round(+s.seed || 0)) % 997;
     if ("paper" in s) { if (s.paper === true) s.texture = "grano"; delete s.paper; } // was a checkbox
     for (const k of ["shading", "pixel", "noseFlip", "mouthFlip"]) s[k] = !!s[k];
-    s.pixelRes = +s.pixelRes in PIXEL_RES ? +s.pixelRes : DEFAULT_AVATAR.pixelRes;
+    delete s.pixelRes; // pixel art used to be a conversion with a size
     if (!EXPORT_SIZES.includes(+s.exportSize)) s.exportSize = 1024;
     s.exportSize = +s.exportSize;
     if (!s.locks || typeof s.locks !== "object") s.locks = {};
@@ -86,27 +89,11 @@
     }
     preview.style.width = preview.style.height = Math.max(120, Math.floor(size)) + "px";
   }
-  // Pixel art is worked out off the vector drawing (async, ~tens of ms): one at a time, and only the
-  // latest state is shown, so dragging a slider never queues a backlog.
-  let pxBusy = false, pxAgain = false;
-  async function drawPixel() {
-    if (pxBusy) { pxAgain = true; return; }
-    pxBusy = true;
-    try {
-      do {
-        pxAgain = false;
-        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); // let the tap paint first
-        const px = await pixelArt(Object.assign({}, state), { uid: "main" });
-        if (!state.pixel) break;
-        if (!pxAgain) { const cv = pixelCanvas(px); cv.className = "px"; cv.setAttribute("role", "img"); preview.replaceChildren(cv); }
-      } while (pxAgain);
-    } catch (e) { if (state.pixel) preview.innerHTML = renderAvatar(state, { uid: "main" }); }
-    finally { pxBusy = false; }
-  }
+  // Pixel art: hand-made 64×64 sprites (js/pixel.js), drawn on a canvas scaled without smoothing.
   function drawArt() {
     document.body.classList.toggle("is-pixel", !!state.pixel);
-    $("pixelResSeg").hidden = !state.pixel;
-    if (state.pixel) drawPixel(); else preview.innerHTML = renderAvatar(state, { uid: "main" });
+    if (state.pixel) { const cv = PX.canvas(PX.art(state)); cv.className = "px"; cv.setAttribute("role", "img"); preview.replaceChildren(cv); }
+    else preview.innerHTML = renderAvatar(state, { uid: "main" });
   }
   function draw() {
     drawArt();
@@ -134,7 +121,7 @@
     for (const e of entries) { e.target._near = e.isIntersecting; any = any || e.isIntersecting; }
     if (any) scheduleThumbs();
   }, { rootMargin: "600px 0px" });
-  const THUMB_IGNORE = ["wobble", "seed", "texture", "pixel", "pixelRes"]; // never visible in a thumbnail (texture tiles carry their own id)
+  const THUMB_IGNORE = ["wobble", "seed", "texture"]; // never visible in a thumbnail (texture tiles carry their own id)
   const FULL_FRAME = ["deco", "texture"];
   const thumbSig = (st) => JSON.stringify(DESIGN_KEYS.filter((k) => !THUMB_IGNORE.includes(k)).map((k) => st[k]));
   function drawThumbs() {
@@ -160,6 +147,7 @@
         const sig = thumbSig(st) + vb;
         if (tile._sig === sig) continue; // unchanged: keep the drawing
         tile._sig = sig;
+        if (state.pixel && !fx) { tile.querySelector(".art").innerHTML = `<img class="px" alt="" src="${PX.thumb(st, key)}">`; continue; }
         const svg = renderAvatar(st, { uid: `t-${key}-${id}`, viewBox: vb, thumb: true, fx });
         // Filtered tiles go in as images: rasterised once, instead of re-running the filters on every repaint.
         tile.querySelector(".art").innerHTML = fx ? `<img alt="" decoding="async" src="data:image/svg+xml,${encodeURIComponent(svg)}">` : svg;
@@ -202,7 +190,7 @@
         grid.append(h);
       }
       const lab = document.createElement("label");
-      lab.className = "tile"; lab.dataset.id = id;
+      lab.className = "tile" + (PX.has(key, id) ? "" : " no-px"); lab.dataset.id = id; // hidden in pixel art
       const inp = document.createElement("input");
       inp.type = "radio"; inp.name = key; inp.value = id;
       inp.addEventListener("change", () => { state[key] = id; if (key === "hair") state.hairVar = 0; draw(); });
@@ -267,7 +255,7 @@
 
   function buildTraits(fs) {
     for (const [k, [lo, hi]] of Object.entries(TRAITS)) {
-      const row = document.createElement("div"); row.className = "slider";
+      const row = document.createElement("div"); row.className = "slider" + (PX_TRAITS.includes(k) ? "" : " px-off");
       const lab = document.createElement("label"); lab.htmlFor = "tr-" + k; lab.textContent = t("tr_" + k);
       const out = document.createElement("output"); out.id = "tr-" + k + "Out";
       const inp = document.createElement("input");
@@ -301,7 +289,7 @@
     const host = $("groups");
     for (const g of GROUPS) {
       const fs = document.createElement("fieldset");
-      fs.className = "group"; fs.dataset.tab = g.tab; fs.dataset.key = g.key;
+      fs.className = "group" + (PX_HIDE.includes(g.key) ? " px-hide" : ""); fs.dataset.tab = g.tab; fs.dataset.key = g.key;
       const lg = document.createElement("legend");
       const title = document.createElement("span"); title.textContent = t("g_" + g.key);
       lg.append(title); fs.append(lg);
@@ -324,7 +312,6 @@
     const strokeFs = $("strokeFs"); strokeFs.dataset.parts = "stroke"; buildParts(strokeFs, "stroke");
     const strokeTiles = strokeFs.querySelector(".tiles"); strokeTiles.classList.add("px-off");
     strokeFs.insertBefore(strokeTiles, strokeFs.querySelector("legend").nextSibling);
-    segment($("pixelResSeg"), "pixelRes", Object.entries(PIXEL_RES).map(([k, v]) => [k, tn(v.n)]), () => state.pixelRes, (v) => { state.pixelRes = +v; });
     buildParts(document.querySelector("fieldset[data-parts='texture']"), "texture");
     segment($("shapeSeg"), "shape", Object.entries(SHAPES).map(([k, v]) => [k, tn(v.n)]), () => state.shape, (v) => { state.shape = v; });
     segment($("decoStrengthSeg"), "decoStrength", Object.entries(DECO_STRENGTH).map(([k, v]) => [k, tn(v.n)]), () => state.decoStrength, (v) => { state.decoStrength = v; });
@@ -393,32 +380,36 @@
     set("bg", Math.random() < 0.5 ? "#FFFFFF" : rnd(BGS.slice(0, -1)));
     set("decoColor", Math.random() < 0.75 ? "" : rnd(DECO_COLORS));
   }
+  // While in pixel art, random picks only use parts that have a sprite.
+  const okP = (key, id) => !state.pixel || PX.has(key, id);
+  const rndP = (key, list) => { const l = list.filter((id) => okP(key, id)); return l.length ? rnd(l) : DEFAULT_AVATAR[key]; };
+  const wpickP = (key, list) => { const l = list.filter(([id]) => okP(key, id)); return l.length ? wpick(l) : DEFAULT_AVATAR[key]; };
   function randomAvatar() {
     const s = Object.assign({}, state);
     const set = (k, v) => { if (!isLocked(k)) s[k] = v; };
-    set("face", rnd(ids(FACES)));
-    set("ears", wpick([["normales", 8], ["pequenas", 1.5], ["grandes", 1.2], ["salidas", 1], ["duende", 0.3]]));
-    set("eyes", wpick([["abiertos", 1.5], ["puntos", 6], ["grandes", 1.2], ["entrecerrados", 1.2], ["felices", 1.2], ["relajados", 1.5], ["pestanas", 1.5], ["sorprendidos", 0.6], ["dormidos", 0.5], ["guino", 0.8], ["cansados", 1], ["brillantes", 2], ["rayitas", 1.2], ["aburridos", 1], ["desconfiado", 0.8], ["lagrima", 0.5]]));
-    set("brows", wpick(ids(BROWS).map((id) => [id, id === "ninguna" ? 0.2 : id === "natural" ? 3 : id === "esceptica" ? 1.5 : 1])));
-    set("nose", rnd(ids(NOSES)));
+    set("face", rndP("face", ids(FACES)));
+    set("ears", wpickP("ears", [["normales", 8], ["pequenas", 1.5], ["grandes", 1.2], ["salidas", 1], ["duende", 0.3]]));
+    set("eyes", wpickP("eyes", [["abiertos", 1.5], ["puntos", 6], ["grandes", 1.2], ["entrecerrados", 1.2], ["felices", 1.2], ["relajados", 1.5], ["pestanas", 1.5], ["sorprendidos", 0.6], ["dormidos", 0.5], ["guino", 0.8], ["cansados", 1], ["brillantes", 2], ["rayitas", 1.2], ["aburridos", 1], ["desconfiado", 0.8], ["lagrima", 0.5]]));
+    set("brows", wpickP("brows", ids(BROWS).map((id) => [id, id === "ninguna" ? 0.2 : id === "natural" ? 3 : id === "esceptica" ? 1.5 : 1])));
+    set("nose", rndP("nose", ids(NOSES)));
     set("noseFlip", Math.random() < 0.25);
     set("mouthFlip", Math.random() < 0.25);
-    set("mouth", wpick([["picara", 2], ["sonrisa", 3], ["risa", 1.5], ["ladeada", 1.5], ["neutral", 1.5], ["mueca", 0.6], ["silbido", 0.6], ["sorpresa", 0.5], ["lengua", 0.7], ["triste", 0.4], ["labios", 1], ["dientes", 0.8], ["nerviosa", 0.7], ["torcida", 1.2], ["colmillo", 0.8], ["beso", 0.6], ["mordida", 0.6], ["chimuela", 0.7], ["sonrisota", 1.2], ["timida", 0.8], ["carcajada", 0.6], ["asco", 0.4], ["conejo", 0.6], ["puchero", 0.5]]));
-    set("lines", Math.random() < 0.55 ? "ninguna" : rnd(ids(LINES).slice(1)));
-    set("freckles", wpick([["ninguna", 5], ["pocas", 1.6], ["muchas", 1.2], ["lunar", 1]]));
-    set("blush", wpick([["ninguno", 6], ["rayitas", 1.5], ["sombra", 1.2], ["espiral", 0.5]]));
-    set("dimples", wpick([["ninguno", 6], ["sonrisa", 1.2], ["cachetes", 0.8], ["uno", 0.6]]));
-    set("hair", wpick(ids(HAIRS).map((id) => [id, id === "calvo" ? 0.5 : 1])));
+    set("mouth", wpickP("mouth", [["picara", 2], ["sonrisa", 3], ["risa", 1.5], ["ladeada", 1.5], ["neutral", 1.5], ["mueca", 0.6], ["silbido", 0.6], ["sorpresa", 0.5], ["lengua", 0.7], ["triste", 0.4], ["labios", 1], ["dientes", 0.8], ["nerviosa", 0.7], ["torcida", 1.2], ["colmillo", 0.8], ["beso", 0.6], ["mordida", 0.6], ["chimuela", 0.7], ["sonrisota", 1.2], ["timida", 0.8], ["carcajada", 0.6], ["asco", 0.4], ["conejo", 0.6], ["puchero", 0.5]]));
+    set("lines", Math.random() < 0.55 ? "ninguna" : rndP("lines", ids(LINES).slice(1)));
+    set("freckles", wpickP("freckles", [["ninguna", 5], ["pocas", 1.6], ["muchas", 1.2], ["lunar", 1]]));
+    set("blush", wpickP("blush", [["ninguno", 6], ["rayitas", 1.5], ["sombra", 1.2], ["espiral", 0.5]]));
+    set("dimples", wpickP("dimples", [["ninguno", 6], ["sonrisa", 1.2], ["cachetes", 0.8], ["uno", 0.6]]));
+    set("hair", wpickP("hair", ids(HAIRS).map((id) => [id, id === "calvo" ? 0.5 : 1])));
     set("hairVar", Math.floor(Math.random() * (pick(HAIRS, s.hair).vars || [0]).length));
-    set("beard", Math.random() < 0.55 ? "ninguna" : rnd(ids(BEARDS).slice(1)));
-    set("mustache", Math.random() < 0.65 ? "ninguno" : rnd(ids(MUSTACHES).slice(1)));
-    set("glasses", Math.random() < 0.5 ? "ninguno" : rnd(ids(GLASSES).slice(1)));
-    set("hat", Math.random() < 0.65 ? "ninguno" : rnd(ids(HATS).slice(1)));
-    set("extra", Math.random() < 0.6 ? "ninguno" : rnd(ids(EXTRAS).slice(1)));
-    set("earrings", Math.random() < 0.7 ? "ninguno" : rnd(ids(EARRINGS).slice(1)));
-    set("shirt", rnd(ids(SHIRTS)));
-    set("deco", Math.random() < 0.5 ? "ninguno" : rnd(ids(DECOS).slice(1)));
-    set("decoStrength", wpick([["suave", 3], ["media", 2], ["fuerte", 1]]));
+    set("beard", Math.random() < 0.55 ? "ninguna" : rndP("beard", ids(BEARDS).slice(1)));
+    set("mustache", Math.random() < 0.65 ? "ninguno" : rndP("mustache", ids(MUSTACHES).slice(1)));
+    set("glasses", Math.random() < 0.5 ? "ninguno" : rndP("glasses", ids(GLASSES).slice(1)));
+    set("hat", Math.random() < 0.65 ? "ninguno" : rndP("hat", ids(HATS).slice(1)));
+    set("extra", Math.random() < 0.6 ? "ninguno" : rndP("extra", ids(EXTRAS).slice(1)));
+    set("earrings", Math.random() < 0.7 ? "ninguno" : rndP("earrings", ids(EARRINGS).slice(1)));
+    set("shirt", rndP("shirt", ids(SHIRTS)));
+    set("deco", Math.random() < 0.5 ? "ninguno" : rndP("deco", ids(DECOS).slice(1)));
+    set("decoStrength", wpickP("decoStrength", [["suave", 3], ["media", 2], ["fuerte", 1]]));
     randomLook(s);
     s.seed = Math.floor(Math.random() * 997);
     return s;
@@ -479,7 +470,7 @@
       const s = sanitize(Object.assign({}, DEFAULT_AVATAR, APP_DEFAULTS, f.s));
       const wrap = document.createElement("div"); wrap.className = "fav";
       const open = document.createElement("button"); open.type = "button"; open.className = "open"; open.setAttribute("aria-label", t(openLabel, i + 1));
-      open.innerHTML = renderAvatar(s, { uid: `${boxId}${i}`, thumb: true });
+      open.innerHTML = s.pixel ? `<img class="px" alt="" src="${PX.canvas(PX.art(s)).toDataURL()}">` : renderAvatar(s, { uid: `${boxId}${i}`, thumb: true });
       open.addEventListener("click", () => applyDesign(designState(s), t("favApplied")));
       wrap.append(open);
       if (canDelete) {
@@ -544,7 +535,7 @@
   }
   async function rasterize(size) {
     if (state.pixel) {
-      const cv = pixelCanvas(await pixelArt(Object.assign({}, state), { uid: "x", transparent: state.transparent }), size);
+      const cv = PX.canvas(PX.art(state, { transparent: state.transparent }), size);
       return await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
     }
     const svg = renderAvatar(state, { uid: "x", size, transparent: state.transparent });
@@ -579,7 +570,7 @@
     } finally { btn.disabled = false; btn.removeAttribute("aria-busy"); }
   }
   async function saveSvg() {
-    const svg = state.pixel ? pixelSvg(await pixelArt(Object.assign({}, state), { uid: "x", transparent: state.transparent }), 512)
+    const svg = state.pixel ? PX.svg(PX.art(state, { transparent: state.transparent }), 512)
       : renderAvatar(state, { uid: "x", size: 512, transparent: state.transparent });
     const filename = `${fileTag()}.svg`;
     download(new Blob([svg], { type: "image/svg+xml" }), filename);

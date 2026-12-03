@@ -30,7 +30,7 @@ La clave del estado está entre paréntesis. La fuente de verdad es `js/parts.js
 | Prenda (`shirt`) | camiseta, rayas, cuello V, sudadera, camisa, cuadros, cuello alto, saco, overol, polo, chamarra, blusa, hawaiana, sin mangas, chaleco |
 | Decoración (`deco`) | **Formas:** liso, círculo, mancha, arco, explosión, marco · **Patrones:** puntos, lunares, medio tono, rayas, diagonales cruzadas, cuadrícula, libreta, cuadros, ondas, zigzag, rayos · **Garabatos:** garabato, rayones de plumón, espiral, marcas de cómic, doodles, remolinos · **Divertidos:** destellos, corazones, confeti, nubes, arcoíris, burbujas, música, espacio, rayitos, flores · **Tech:** circuito, píxeles, código, binario, red, ventanas |
 | Trazo (`stroke`) | limpio, plumilla, marcador, tinta, pincel seco, lápiz, crayón, boceto, trazo rápido |
-| Pixel art (`pixel`, `pixelRes`) | apagado · Retro 16 bits (64 px), 128 px, 256 px |
+| Pixel art (`pixel`) | apagado · encendido: sprites de 64×64 hechos a mano (lista abajo) |
 | Reflejar (`noseFlip`, `mouthFlip`) | nariz y boca, cada una por su lado |
 | Textura del papel (`texture`) | sin textura, grano, kraft, acuarela, arrugado, papel viejo, periódico, lienzo |
 | Intensidad del patrón (`decoStrength`) | suave, media, fuerte (`DECO_STRENGTH` en `js/data.js`) |
@@ -42,3 +42,24 @@ Tamaño del avatar (`zoom`, 70–130 %, por defecto 110): en Estilo → Forma y 
 Colores (solo fondo y línea): `BGS` (18: claros, pastel más intensos, azul marino y negro), `INKS`. Cualquier otro se elige con el selector nativo.
 
 Para agregar opciones: [[Cómo agregar una pieza]].
+
+## Piezas con versión pixel art
+
+Solo estas se ven con el modo pixel encendido (`PX.SETS` en `js/pixel.js`); el resto se oculta.
+
+| Grupo | Sprites |
+|---|---|
+| Cara | ovalada, redonda, cuadrada, alargada |
+| Orejas | normales, pequeñas, grandes |
+| Ojos | puntos, abiertos, grandes, sorpresa, entrecerrados, felices, cerrados, guiño |
+| Cejas | natural, escéptica, gruesas, enojadas, preocupadas, sin cejas |
+| Nariz | recta, botón, redonda, grande, puntitos, chata |
+| Boca | pícara, sonrisa, risa, ladeada, neutral, triste, sorpresa, lengua, dientes, sonrisota |
+| Pecas / rubor | pocas, muchas, lunar · rayitas, sombreado |
+| Peinado | calvo, rapado, corto, raya de lado, despeinado, rizado, afro, largo lacio, bob, chongo, cola de caballo, mohicano |
+| Barba / bigote | sombra, corta, completa, chiva · clásico, manubrio, lápiz |
+| Lentes | redondos, cuadrados, de pasta, de sol, aviador |
+| Sombrero | gorra, gorro, fedora, boina, corona |
+| Extra / aretes | audífonos, palillo, cubrebocas · broquel, aro |
+| Prenda | camiseta, rayas, cuello V, sudadera, camisa, polo, saco, cuadros |
+| Decoración | círculo, puntos, rayas, cuadrícula, destellos, corazones, píxeles |
