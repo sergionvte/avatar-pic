@@ -87,7 +87,7 @@ const EARS = {
 // shirt, default the crew neck's), so no corner of it pokes out past the shoulder line.
 // Clothes (and extras worn on the body) are drawn BODY_DY lower than their coordinates (negative = higher):
 // it sets the neck length. Clothes run past the bottom edge (to 540) so moving them up leaves no gap.
-const BODY_DY = -16;
+const BODY_DY = -12;
 const NECK = (c, shirt = {}) => {
   const [l, r] = (shirt.neck || [[200, 372], [312, 372]]).map(([x, y]) => [x, y + BODY_DY]);
   let m = c.path(`M230 290 L230 ${356 + BODY_DY} C228 ${366 + BODY_DY} ${l[0] + 14} ${l[1] - 2} ${l[0]} ${l[1]} L256 ${452 + BODY_DY} L${r[0]} ${r[1]} C${r[0] - 14} ${r[1] - 2} 284 ${366 + BODY_DY} 282 ${356 + BODY_DY} L282 290 Z`, c.skin);
