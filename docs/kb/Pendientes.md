@@ -6,6 +6,9 @@ tags: [boceto, pendientes]
 
 - [ ] Publicar en GitHub Pages ([[Publicar en GitHub Pages]]).
 - [ ] Probar en Safari iOS: el filtro de desplazamiento y la exportación PNG desde SVG (`img.decode()`).
-- [ ] Más piezas: arrugas/ojeras, cicatriz, piercings, audífonos, bufanda, más peinados (rastas, chongo doble).
+- [ ] Más piezas: piercings, chongo doble, tatuaje pequeño, gorro de lana con orejeras.
+- [ ] Opción de sombreado leve en la cara (rayado suave) para insinuar tono de piel, si se pide.
+- [ ] El pelo sin "parte de atrás" desaparece bajo el sombrero (queda calvo). Aceptable, pero un borde de pelo bajo el ala se vería mejor.
+- [x] Arrugas/ojeras, cicatriz, audífonos, bufanda, rastas (rediseño B/N).
 - [ ] Gestos tipo Tapet en la vista previa (deslizar = Sorpréndeme), si se piden.
 - [ ] Rendimiento con muchos favoritos: cada miniatura lleva su filtro. Si se siente lento, dibujarlas sin filtro.

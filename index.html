@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Crea avatares con trazo de boceto: pelo, ojos, lentes, sombrero, pecas, barba, bigote, ropa y más. Descárgalos en PNG o SVG.">
+<meta name="description" content="Crea avatares a tinta en blanco y negro, con carácter: peinado, mirada, lentes, sombrero, pecas, barba, bigote, ropa y más. Descárgalos en PNG o SVG.">
 <meta name="theme-color" content="#eef0f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0c14" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Boceto">
-<link rel="icon" href="icon.svg?v=1" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png?v=1">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Boceto</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@700&display=swap">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <div class="app">
   <header class="top">
     <h1><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c4.3 0 7.6 3.3 7.6 8.1 0 4.9-3.4 8.6-7.6 8.6s-7.6-3.7-7.6-8.6c0-4.8 3.3-8.1 7.6-8.1z"/><circle class="eye" cx="9.3" cy="11" r="1.1"/><circle class="eye" cx="14.7" cy="11" r="1.1"/><path class="mouth" d="M9.2 14.6c1.6 1.5 4 1.5 5.6 0"/></svg>Boceto</h1>
-    <p class="tagline" data-t="tagline">Avatares con trazo de boceto: elige cada detalle o deja que el azar te sorprenda.</p>
+    <p class="tagline" data-t="tagline">Avatares a tinta, en blanco y negro y con carácter: elige cada detalle o deja que el azar te sorprenda.</p>
     <button type="button" class="ghost small lang" id="lang"></button>
   </header>
 
@@ -54,10 +54,9 @@
         <fieldset class="group" data-tab="style">
           <legend data-t="strokeLegend">Trazo</legend>
           <div class="seg full" role="radiogroup" id="strokeSeg"></div>
-          <div class="seg full" role="radiogroup" id="fillSeg"></div>
           <div class="slider"><label for="wobble" data-t="wobble">Temblor</label><output for="wobble" id="wobbleOut"></output><input type="range" id="wobble" min="0" max="100" step="1"></div>
           <div class="slider"><label for="weight" data-t="weight">Grosor</label><output for="weight" id="weightOut"></output><input type="range" id="weight" min="0" max="100" step="1"></div>
-          <span class="check"><input type="checkbox" id="shading"><label for="shading" data-t="shading">Sombreado con rayitas</label></span>
+          <span class="check"><input type="checkbox" id="shading"><label for="shading" data-t="shading">Sombra en el cuello</label></span>
           <div class="stack"><button type="button" class="ghost small" id="redraw" data-t="redraw">Redibujar el trazo</button></div>
         </fieldset>
         <fieldset class="group" data-tab="style" data-color="ink">
@@ -110,7 +109,7 @@
 
       <div class="actions">
         <button type="button" class="primary" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span data-t="savePng">Guardar PNG</span></button>
-        <button type="button" class="ghost" id="vary" title="Otros colores, mismas formas" data-t-title="varyTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5"/></svg><span class="lbl" data-t="vary">Variar</span></button>
+        <button type="button" class="ghost" id="vary" title="Mismas piezas, otros tonos y proporciones" data-t-title="varyTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5"/></svg><span class="lbl" data-t="vary">Variar</span></button>
         <button type="button" class="ghost" id="random" title="Avatar aleatorio (respeta los candados)" data-t-title="randomTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle class="pip" cx="9" cy="9" r="1.3"/><circle class="pip" cx="12" cy="12" r="1.3"/><circle class="pip" cx="15" cy="15" r="1.3"/></svg><span class="lbl" data-t="random">Sorpréndeme</span></button>
         <div class="toast" id="toast">
           <span id="status" role="status" aria-live="polite"></span>
@@ -129,10 +128,10 @@
   </div>
 </div>
 
-<script src="js/i18n.js?v=1"></script>
-<script src="js/data.js?v=1"></script>
-<script src="js/parts.js?v=1"></script>
-<script src="js/render.js?v=1"></script>
-<script src="js/app.js?v=1"></script>
+<script src="js/i18n.js?v=2"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/parts.js?v=2"></script>
+<script src="js/render.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

@@ -6,23 +6,25 @@
   const wpick = (list) => { let r = Math.random() * list.reduce((s, [, w]) => s + w, 0); for (const [v, w] of list) { if ((r -= w) < 0) return v; } return list[0][0]; };
   const ids = (cat) => Object.keys(cat);
 
-  // Pickers shown in each tab. kind "parts" = thumbnails, "color" = swatches. `when` hides a group that
-  // has no effect right now (a frame colour without glasses…).
+  // Pickers shown in each tab. kind: (none) = part thumbnails, "tone" = ink tone swatches,
+  // "gaze" = segmented control, "traits" = proportion sliders. `when` hides a group with no effect now.
+  const hasBeard = (s) => s.beard !== "ninguna" || s.mustache !== "ninguno";
   const GROUPS = [
-    { tab: "face", key: "face" }, { tab: "face", key: "skin", kind: "color" },
-    { tab: "face", key: "eyes" }, { tab: "face", key: "eyeColor", kind: "color", when: (s) => !["puntos", "felices", "dormidos", "sorprendidos"].includes(s.eyes) },
+    { tab: "face", key: "face" },
+    { tab: "face", key: "eyes" }, { tab: "face", key: "gaze", kind: "gaze", when: (s) => !["felices", "dormidos"].includes(s.eyes) },
     { tab: "face", key: "brows" }, { tab: "face", key: "nose" }, { tab: "face", key: "mouth" },
-    { tab: "face", key: "freckles" }, { tab: "face", key: "blush" },
-    { tab: "hair", key: "hair" }, { tab: "hair", key: "hairColor", kind: "color" },
+    { tab: "face", key: "lines" }, { tab: "face", key: "freckles" }, { tab: "face", key: "blush" },
+    { tab: "face", key: "traits", kind: "traits" },
+    { tab: "hair", key: "hair" }, { tab: "hair", key: "hairTone", kind: "tone", when: (s) => s.hair !== "calvo" },
     { tab: "hair", key: "beard" }, { tab: "hair", key: "mustache" },
-    { tab: "hair", key: "beardColor", kind: "color", when: (s) => s.beard !== "ninguna" || s.mustache !== "ninguno" },
-    { tab: "extras", key: "glasses" }, { tab: "extras", key: "glassesColor", kind: "color", when: (s) => s.glasses !== "ninguno" },
-    { tab: "extras", key: "hat" }, { tab: "extras", key: "hatColor", kind: "color", when: (s) => !["ninguno", "corona"].includes(s.hat) },
-    { tab: "extras", key: "earrings" }, { tab: "extras", key: "earringColor", kind: "color", when: (s) => s.earrings !== "ninguno" },
-    { tab: "clothes", key: "shirt" }, { tab: "clothes", key: "shirtColor", kind: "color" },
+    { tab: "hair", key: "beardTone", kind: "tone", when: hasBeard },
+    { tab: "extras", key: "glasses" }, { tab: "extras", key: "hat" },
+    { tab: "extras", key: "hatTone", kind: "tone", when: (s) => !["ninguno", "corona"].includes(s.hat) },
+    { tab: "extras", key: "extra" }, { tab: "extras", key: "earrings" },
+    { tab: "clothes", key: "shirt" }, { tab: "clothes", key: "shirtTone", kind: "tone" },
   ];
-  // Colour groups whose first swatch means "automatic" (stored as "").
-  const AUTO_COLOR = { beardColor: "sameAsHair", ink: "autoInk" };
+  // Fields whose first swatch means "automatic" (stored as "").
+  const AUTO = { beardTone: "sameAsHair" };
 
   // ---------- state ----------
   const APP_DEFAULTS = { tab: "face", profile: false, transparent: false, exportSize: 1024, locks: {} };
@@ -42,11 +44,11 @@
 
   function sanitize(s) {
     for (const [key, cat] of Object.entries(CATALOG)) if (!(s[key] in cat)) s[key] = DEFAULT_AVATAR[key];
-    for (const key of Object.keys(COLOR_FIELDS)) {
-      if (!isHex(s[key]) && !(key in AUTO_COLOR && s[key] === "")) s[key] = DEFAULT_AVATAR[key];
-    }
+    for (const key of Object.keys(COLOR_FIELDS)) if (!isHex(s[key])) s[key] = DEFAULT_AVATAR[key];
+    for (const key of TONE_FIELDS) if (!(s[key] in TONES) && !(key in AUTO && s[key] === "")) s[key] = DEFAULT_AVATAR[key];
+    for (const key of Object.keys(TRAITS)) s[key] = Math.round(clampTrait(key, s[key] ?? TRAITS[key][2]));
+    if (!(s.gaze in GAZES)) s.gaze = DEFAULT_AVATAR.gaze;
     if (!(s.stroke in STROKES)) s.stroke = DEFAULT_AVATAR.stroke;
-    if (!(s.fill in FILLS)) s.fill = DEFAULT_AVATAR.fill;
     if (!(s.shape in SHAPES)) s.shape = DEFAULT_AVATAR.shape;
     for (const k of ["wobble", "weight"]) s[k] = Number.isFinite(+s[k]) ? Math.max(0, Math.min(100, Math.round(+s[k]))) : DEFAULT_AVATAR[k];
     s.seed = Math.abs(Math.round(+s.seed || 0)) % 997;
@@ -85,6 +87,8 @@
     scheduleThumbs();
     persist();
   }
+  // Light redraw while dragging a slider (thumbnails catch up after a pause).
+  function quickDraw() { preview.innerHTML = renderAvatar(state, { uid: "main" }); persist(); scheduleThumbs(200); }
 
   // ---------- thumbnails (only the open tab's are drawn) ----------
   let thumbsFrame = 0, thumbsTimer = 0;
@@ -100,7 +104,8 @@
       const vb = key === "deco" ? "0 0 512 512" : zoomBox(CROPS[key]);
       for (const tile of fs.querySelectorAll(".tile")) {
         const id = tile.dataset.id;
-        const st = Object.assign({}, state, { [key]: id });
+        // Straight head so the fixed crops frame each feature.
+        const st = Object.assign({}, state, { [key]: id, tilt: 0 });
         if (key === "deco") st.paper = false;
         const sig = JSON.stringify(designState(st)) + vb;
         if (tile._sig === sig) continue; // unchanged: keep the drawing
@@ -140,34 +145,52 @@
     fs.append(grid);
   }
 
-  function buildColors(fs, key) {
+  // Swatch row: colours (background, line) or ink tones (shown as black / hatched / dotted / white chips).
+  function buildSwatches(fs, key, isTone) {
     const box = document.createElement("div");
-    box.className = "swatches";
+    box.className = "swatches"; box.dataset.key = key;
     const add = (value, label, cls) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "swatch" + (cls ? " " + cls : "");
       b.dataset.value = value;
-      if (value) b.style.background = value;
+      if (!isTone && value) b.style.background = value;
       b.setAttribute("aria-label", label); b.title = label;
       b.addEventListener("click", () => { state[key] = value; syncInputs(); draw(); });
       box.append(b);
     };
-    if (key in AUTO_COLOR) add("", t(AUTO_COLOR[key]), "auto");
-    COLOR_FIELDS[key].forEach((hex) => add(hex, t("colorN", hex.toUpperCase())));
-    const custom = document.createElement("input");
-    custom.type = "color"; custom.className = "custom"; custom.dataset.key = key;
-    custom.setAttribute("aria-label", t("customColor")); custom.title = t("customColor");
-    custom.addEventListener("input", (e) => {
-      state[key] = e.target.value; syncSwatches();
-      preview.innerHTML = renderAvatar(state, { uid: "main" }); persist();
-      scheduleThumbs(160);
-    });
-    box.append(custom);
+    if (key in AUTO) add("", t(AUTO[key]), "auto");
+    if (isTone) { for (const [id, tn_] of Object.entries(TONES)) add(id, tn(tn_.n), "tone tone-" + id); }
+    else {
+      COLOR_FIELDS[key].forEach((hex) => add(hex, t("colorN", hex.toUpperCase())));
+      const custom = document.createElement("input");
+      custom.type = "color"; custom.className = "custom";
+      custom.setAttribute("aria-label", t("customColor")); custom.title = t("customColor");
+      custom.addEventListener("input", (e) => { state[key] = e.target.value; syncSwatches(); quickDraw(); });
+      box.append(custom);
+    }
     fs.append(box);
   }
 
-  function segment(containerId, name, entries, get, set) {
-    const box = $(containerId);
+  function buildTraits(fs) {
+    for (const [k, [lo, hi]] of Object.entries(TRAITS)) {
+      const row = document.createElement("div"); row.className = "slider";
+      const lab = document.createElement("label"); lab.htmlFor = "tr-" + k; lab.textContent = t("tr_" + k);
+      const out = document.createElement("output"); out.id = "tr-" + k + "Out";
+      const inp = document.createElement("input");
+      inp.type = "range"; inp.id = "tr-" + k; inp.min = lo; inp.max = hi; inp.step = 1; inp.dataset.trait = k;
+      inp.addEventListener("input", (e) => { state[k] = +e.target.value; out.textContent = traitText(k); paintRange(e.target); quickDraw(); });
+      row.append(lab, out, inp);
+      fs.append(row);
+    }
+    const b = document.createElement("div"); b.className = "stack";
+    const reset = document.createElement("button"); reset.type = "button"; reset.className = "ghost small"; reset.textContent = t("traitsReset");
+    reset.addEventListener("click", () => { checkpoint(); for (const k in TRAITS) state[k] = TRAITS[k][2]; syncInputs(); draw(); setStatus(t("traitsResetDone"), { undo: true }); });
+    b.append(reset); fs.append(b);
+  }
+  // Slider readout: degrees for the tilt, a signed offset or a percentage for the rest.
+  const traitText = (k) => { const v = state[k], d = TRAITS[k][2]; return k === "tilt" ? `${v}°` : d === 100 ? `${v}%` : (v > 0 ? "+" : "") + v; };
+
+  function segment(box, name, entries, get, set) {
     for (const [value, label] of entries) {
       const id = `${name}-${value}`;
       const inp = document.createElement("input");
@@ -184,34 +207,36 @@
     const host = $("groups");
     for (const g of GROUPS) {
       const fs = document.createElement("fieldset");
-      fs.className = "group"; fs.dataset.tab = g.tab;
+      fs.className = "group"; fs.dataset.tab = g.tab; fs.dataset.key = g.key;
       const lg = document.createElement("legend");
       const title = document.createElement("span"); title.textContent = t("g_" + g.key);
       lg.append(title); fs.append(lg);
-      if (g.kind === "color") { fs.dataset.color = g.key; buildColors(fs, g.key); }
-      else { fs.dataset.parts = g.key; buildParts(fs, g.key); }
+      if (g.kind === "tone") buildSwatches(fs, g.key, true);
+      else if (g.kind === "traits") buildTraits(fs);
+      else if (g.kind === "gaze") {
+        const box = document.createElement("div"); box.className = "seg full gaze"; box.setAttribute("role", "radiogroup"); fs.append(box);
+        segment(box, "gaze", Object.entries(GAZES).map(([k, v]) => [k, tn(v.n)]), () => state.gaze, (v) => { state.gaze = v; });
+      } else { fs.dataset.parts = g.key; buildParts(fs, g.key); }
       if (g.key in LOCKS) lockButton(fs, g.key, t("g_" + g.key));
       host.append(fs);
     }
     // Static groups in the Style tab.
-    for (const fs of document.querySelectorAll("fieldset[data-tab='style'][data-color]")) buildColors(fs, fs.dataset.color);
+    for (const fs of document.querySelectorAll("fieldset[data-tab='style'][data-color]")) buildSwatches(fs, fs.dataset.color, false);
     const deco = document.querySelector("fieldset[data-parts='deco']"); buildParts(deco, "deco");
     const bgFs = document.querySelector("fieldset[data-lock='bg']"); lockButton(bgFs, "bg", t("bgLegend"));
-    segment("strokeSeg", "stroke", Object.entries(STROKES).map(([k, v]) => [k, tn(v.n)]), () => state.stroke, (v) => { state.stroke = v; });
-    segment("fillSeg", "fill", Object.entries(FILLS).map(([k, v]) => [k, tn(v.n)]), () => state.fill, (v) => { state.fill = v; });
-    segment("shapeSeg", "shape", Object.entries(SHAPES).map(([k, v]) => [k, tn(v.n)]), () => state.shape, (v) => { state.shape = v; });
-    segment("sizeSeg", "size", EXPORT_SIZES.map((s) => [String(s), `${s} px`]), () => state.exportSize, (v) => { state.exportSize = +v; });
+    segment($("strokeSeg"), "stroke", Object.entries(STROKES).map(([k, v]) => [k, tn(v.n)]), () => state.stroke, (v) => { state.stroke = v; });
+    segment($("shapeSeg"), "shape", Object.entries(SHAPES).map(([k, v]) => [k, tn(v.n)]), () => state.shape, (v) => { state.shape = v; });
+    segment($("sizeSeg"), "size", EXPORT_SIZES.map((s) => [String(s), `${s} px`]), () => state.exportSize, (v) => { state.exportSize = +v; });
   }
 
   // ---------- syncing controls ----------
   function syncSwatches() {
     for (const box of document.querySelectorAll(".swatches")) {
-      const key = box.querySelector(".custom").dataset.key, v = state[key];
+      const key = box.dataset.key, v = state[key];
       let hit = false;
       for (const b of box.querySelectorAll(".swatch")) { const on = b.dataset.value.toLowerCase() === String(v).toLowerCase(); b.setAttribute("aria-pressed", on); hit = hit || on; }
       const custom = box.querySelector(".custom");
-      custom.value = isHex(v) ? v : key === "beardColor" ? state.hairColor : key === "ink" ? (STROKES[state.stroke] || STROKES.lapiz).ink : "#000000";
-      custom.classList.toggle("on", !hit);
+      if (custom) { custom.value = isHex(v) ? v : "#000000"; custom.classList.toggle("on", !hit); }
     }
   }
   function syncLocks() {
@@ -224,7 +249,7 @@
   }
   function syncVisibility() {
     for (const fs of document.querySelectorAll("fieldset.group")) {
-      const g = GROUPS.find((x) => x.key === (fs.dataset.parts || fs.dataset.color) && x.tab === fs.dataset.tab);
+      const g = fs.dataset.key && GROUPS.find((x) => x.key === fs.dataset.key);
       fs.hidden = fs.dataset.tab !== state.tab || !!(g && g.when && !g.when(state));
     }
     document.querySelectorAll(".tabs [role=tab]").forEach((b) => { const on = b.dataset.tab === state.tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
@@ -237,6 +262,7 @@
     segs.forEach((f) => f());
     syncSwatches(); syncLocks();
     for (const k of ["wobble", "weight"]) { $(k).value = state[k]; $(k + "Out").textContent = state[k]; paintRange($(k)); }
+    for (const k of Object.keys(TRAITS)) { const el = $("tr-" + k); el.value = state[k]; $("tr-" + k + "Out").textContent = traitText(k); paintRange(el); }
     for (const k of ["shading", "paper", "transparent", "profile"]) $(k).checked = !!state[k];
   }
 
@@ -244,33 +270,44 @@
 
   // ---------- randomness ----------
   const isLocked = (key) => Object.entries(LOCKS).some(([g, keys]) => state.locks[g] && keys.includes(key));
-  function randomColors(s) {
+  // A value around the default; most faces stay near it, a few get pushed to the edges.
+  const nearDefault = (k) => {
+    const [lo, hi, def, spread] = TRAITS[k];
+    const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; // roughly −1…1, centred
+    return Math.round(Math.max(lo, Math.min(hi, def + g * spread * 1.6)));
+  };
+  // Tones and proportions: what "Vary" changes (same parts, another character).
+  function randomLook(s) {
     const set = (k, v) => { if (!isLocked(k)) s[k] = v; };
-    set("eyeColor", rnd(EYE_COLORS));
-    set("hairColor", Math.random() < 0.85 ? rnd(HAIR_NATURAL) : rnd(HAIR_FUN));
-    set("beardColor", Math.random() < 0.85 ? "" : rnd(HAIR_NATURAL));
-    set("glassesColor", rnd(FRAMES)); set("hatColor", rnd(CLOTH)); set("earringColor", rnd(METALS));
-    set("shirtColor", rnd(CLOTH)); set("bg", Math.random() < 0.9 ? rnd(BGS.slice(0, -1)) : rnd(BGS));
+    for (const k of Object.keys(TRAITS)) set(k, nearDefault(k));
+    set("gaze", wpick([["centro", 3], ["izquierda", 1.5], ["derecha", 1.5], ["arriba", 0.6], ["abajo", 0.8]]));
+    set("hairTone", wpick([["negro", 4], ["rayado", 2], ["puntos", 1.5], ["blanco", 1.2]]));
+    set("beardTone", Math.random() < 0.8 ? "" : rnd(ids(TONES)));
+    set("hatTone", rnd(ids(TONES)));
+    set("shirtTone", wpick([["blanco", 3], ["negro", 2], ["rayado", 1.5], ["puntos", 1.2]]));
+    set("bg", Math.random() < 0.35 ? "#FFFFFF" : rnd(BGS.slice(0, -1)));
   }
   function randomAvatar() {
     const s = Object.assign({}, state);
     const set = (k, v) => { if (!isLocked(k)) s[k] = v; };
-    set("face", rnd(ids(FACES))); set("skin", rnd(SKINS));
-    set("eyes", wpick([["abiertos", 4], ["puntos", 2], ["felices", 1.5], ["relajados", 1.5], ["almendrados", 2], ["pestanas", 2], ["sorprendidos", 0.7], ["dormidos", 0.7], ["guino", 1], ["cansados", 0.8]]));
-    set("brows", wpick(ids(BROWS).map((id) => [id, id === "ninguna" ? 0.2 : id === "natural" ? 3 : 1])));
+    set("face", rnd(ids(FACES)));
+    set("eyes", wpick([["abiertos", 4], ["puntos", 2], ["grandes", 1.2], ["entrecerrados", 1.2], ["felices", 1.2], ["relajados", 1.5], ["pestanas", 1.5], ["sorprendidos", 0.6], ["dormidos", 0.5], ["guino", 0.8], ["cansados", 1]]));
+    set("brows", wpick(ids(BROWS).map((id) => [id, id === "ninguna" ? 0.2 : id === "natural" ? 3 : id === "esceptica" ? 1.5 : 1])));
     set("nose", rnd(ids(NOSES)));
-    set("mouth", wpick([["sonrisa", 4], ["risa", 2], ["neutral", 1.5], ["picara", 1.5], ["sorpresa", 0.6], ["lengua", 0.8], ["triste", 0.4], ["labios", 1.2], ["dientes", 1]]));
-    set("freckles", wpick([["ninguna", 6], ["pocas", 1.6], ["muchas", 1.2], ["lunar", 1]]));
-    set("blush", wpick([["ninguno", 6], ["rubor", 2.5], ["rayitas", 1.5]]));
+    set("mouth", wpick([["picara", 2], ["sonrisa", 3], ["risa", 1.5], ["ladeada", 1.5], ["neutral", 1.5], ["mueca", 0.6], ["silbido", 0.6], ["sorpresa", 0.5], ["lengua", 0.7], ["triste", 0.4], ["labios", 1], ["dientes", 0.8]]));
+    set("lines", Math.random() < 0.55 ? "ninguna" : rnd(ids(LINES).slice(1)));
+    set("freckles", wpick([["ninguna", 5], ["pocas", 1.6], ["muchas", 1.2], ["lunar", 1]]));
+    set("blush", wpick([["ninguno", 6], ["rayitas", 1.5], ["sombra", 1.2], ["espiral", 0.5]]));
     set("hair", wpick(ids(HAIRS).map((id) => [id, id === "calvo" ? 0.5 : 1])));
     set("beard", Math.random() < 0.55 ? "ninguna" : rnd(ids(BEARDS).slice(1)));
     set("mustache", Math.random() < 0.65 ? "ninguno" : rnd(ids(MUSTACHES).slice(1)));
-    set("glasses", Math.random() < 0.55 ? "ninguno" : rnd(ids(GLASSES).slice(1)));
-    set("hat", Math.random() < 0.6 ? "ninguno" : rnd(ids(HATS).slice(1)));
-    set("earrings", Math.random() < 0.65 ? "ninguno" : rnd(ids(EARRINGS).slice(1)));
+    set("glasses", Math.random() < 0.5 ? "ninguno" : rnd(ids(GLASSES).slice(1)));
+    set("hat", Math.random() < 0.65 ? "ninguno" : rnd(ids(HATS).slice(1)));
+    set("extra", Math.random() < 0.6 ? "ninguno" : rnd(ids(EXTRAS).slice(1)));
+    set("earrings", Math.random() < 0.7 ? "ninguno" : rnd(ids(EARRINGS).slice(1)));
     set("shirt", rnd(ids(SHIRTS)));
     set("deco", rnd(ids(DECOS)));
-    randomColors(s);
+    randomLook(s);
     s.seed = Math.floor(Math.random() * 997);
     return s;
   }
@@ -283,7 +320,7 @@
   }
   function vary() {
     checkpoint();
-    randomColors(state);
+    randomLook(state);
     syncInputs(); draw();
     setStatus(t("varied"), { undo: true });
   }
@@ -453,7 +490,7 @@
     });
     for (const k of ["wobble", "weight"]) $(k).addEventListener("input", (e) => {
       state[k] = +e.target.value; $(k + "Out").textContent = state[k]; paintRange(e.target);
-      preview.innerHTML = renderAvatar(state, { uid: "main" }); persist(); scheduleThumbs(200);
+      quickDraw();
     });
     for (const k of ["shading", "paper", "transparent", "profile"]) $(k).addEventListener("change", (e) => { state[k] = e.target.checked; draw(); });
     $("redraw").addEventListener("click", () => { checkpoint(); state.seed = (state.seed + 1 + Math.floor(Math.random() * 300)) % 997; draw(); setStatus(t("redrawn"), { undo: true }); });

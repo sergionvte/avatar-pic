@@ -9,7 +9,7 @@ Sin build ni dependencias: `index.html` carga scripts clásicos en este orden (t
 ```mermaid
 graph LR
   i18n[js/i18n.js<br>textos ES/EN, t(), tn()] --> app
-  data[js/data.js<br>paletas, DEFAULT_AVATAR,<br>CROPS, LOCKS] --> parts
+  data[js/data.js<br>tonos, TRAITS, DEFAULT_AVATAR,<br>CROPS, LOCKS] --> parts
   parts[js/parts.js<br>CATALOG de piezas] --> render
   render[js/render.js<br>renderAvatar(), zoomBox()] --> app[js/app.js<br>interfaz]
   data --> app
@@ -18,7 +18,11 @@ graph LR
 ## Dibujo (`renderAvatar(state, opts)` → texto SVG)
 - Lienzo de 512 × 512. Referencias: centro x = 256, línea de ojos y = 236 (ojo izquierdo x = 216), boca ≈ 300.
 - La figura se escala ×1.1 alrededor de (256, 500) (`ZOOM`) para que la cabeza llene el cuadro. Los recortes de miniatura (`CROPS`) están en coordenadas sin zoom y pasan por `zoomBox()`.
-- **Orden de capas** (de atrás hacia adelante): espalda de la prenda (capucha) → pelo de atrás (o "cráneo" del color del pelo) → orejas → cuello → prenda → cara → pecas → rubor → barba → boca → bigote → nariz → ojos → cejas → aretes → pelo de enfrente → lentes → sombrero.
+- **Blanco y negro:** la piel es papel (`PAPER`). Pelo, barba, sombrero y ropa llevan un tono de `TONES`: negro = tinta, blanco = papel, rayado y punteado = patrones (`<pattern>`) con fondo papel. Sus líneas interiores usan el color de contraste (`c.hairLine`…: blanco sobre negro, tinta en los demás).
+- **Orden de capas** (de atrás hacia adelante): espalda de la prenda (capucha) → **[cabeza, atrás]** pelo de atrás (o "cráneo" del tono del pelo) → orejas → cuello → prenda → extras de cuerpo (collar, bufanda, corbatín) → **[cabeza]** cara → pecas → mejillas → barba → arrugas → boca → bigote → nariz → ojos → cejas → aretes → pelo de enfrente → lentes → sombrero → extras de cabeza.
+- **Inclinación:** los dos grupos **[cabeza]** giran `tilt` grados alrededor de (256, 330); cuello, ropa y extras de cuerpo no.
+- **Proporciones (`TRAITS`)** se aplican con `transform` por rasgo: ojos (separación, tamaño, altura) dentro de cada lado antes de reflejar, así siguen simétricos; cejas y arrugas de ojos los siguen; nariz se escala en (256, 262); boca y bigote se estiran en x alrededor de (256, 300). Los lentes siguen a los ojos y el puente se estira para seguir uniéndolos (`drawGlasses` en `render.js`, usa `h` = medio hueco del puente).
+- **Mirada:** `c.gx`/`c.gy` desplazan las pupilas; en el lado reflejado se invierte `gx` para que ambos ojos miren igual.
 - El sombrero define `mask: [x0, x1, y]`: oculta el pelo dentro de la copa.
 - Las piezas simétricas se dibujan solo del lado izquierdo (`left`) y se reflejan con `c.mirror()`. Si el lado derecho es distinto (guiño), la pieza trae `right`.
 - Las barbas se recortan con la silueta de la cara (`c.clip(c.faceD)`), así su borde exterior es la mandíbula.
@@ -26,13 +30,14 @@ graph LR
 - Los IDs de `defs` llevan prefijo `uid`, porque en la página conviven muchos SVG (vista previa, miniaturas, favoritos).
 
 ## Contexto de dibujo `c`
-`c.path(d, fill, o)`, `c.line(d, o)`, `c.circle`, `c.ellipse`, `c.strands` (mechones), `c.curl`, `c.frame` (armazón con contorno), `c.mirror`, `c.clip`, `c.hatch`, `c.dots`.
-- Opciones `o`: `raw` (no aplicar el modo de relleno), `noStroke`, `sw` (multiplicador de grosor), `color` (color de línea), `opacity`, `dash`.
-- Colores disponibles: `c.skin`, `c.hair`, `c.beard`, `c.eyeColor`, `c.frameColor`, `c.hatColor`, `c.earring`, `c.shirt`, `c.bg`, `c.ink`.
-- El modo de relleno ("pastel" aclara; "solo línea" pinta todo color papel) se aplica en `fillOf()` salvo con `raw`.
+`c.path(d, fill, o)`, `c.line(d, o)`, `c.circle`, `c.ellipse`, `c.strands(d, color?)` (mechones), `c.curl`, `c.tube(d, ancho, relleno?)` (trazo grueso con contorno: rastas, diadema), `c.frame` (armazón de lentes), `c.mirror`, `c.clip`, `c.hatch(k)` y `c.dots(k)` (rayado/punteado transparente: sombras, rubor, barba de días).
+- Opciones `o`: `noStroke`, `sw` (multiplicador de grosor), `color` (color de línea), `opacity`, `dash`.
+- Rellenos: `c.skin` (papel), `c.ink`, `c.hair`/`c.hairLine`, `c.brow`, `c.beard`/`c.beardLine`, `c.hat`/`c.hatLine`, `c.hatBand`/`c.hatLine2` (cinta en tono opuesto al sombrero), `c.shirt`/`c.shirtLine`/`c.shirtStripe`, `c.bg`. Geometría: `c.w`, `c.chin`, `c.faceD`.
 
 ## Interfaz (`js/app.js`)
-- `GROUPS` define qué selector va en qué pestaña. `kind: "color"` muestra muestras de color; si no, miniaturas. `when` oculta grupos que no aplican.
+- `GROUPS` define qué selector va en qué pestaña. `kind`: sin valor = miniaturas, `"tone"` = muestras de tono, `"gaze"` = control segmentado, `"traits"` = deslizadores. `when` oculta grupos que no aplican.
+- Las miniaturas se dibujan con `tilt: 0` para que los recortes fijos encuadren cada rasgo.
+- `randomLook()` = tonos, mirada, fondo y proporciones (lo que cambia **Variar**). `randomAvatar()` = piezas + `randomLook()`. Las proporciones salen cerca del valor por defecto (suma de tres aleatorios), así casi todas las caras son creíbles y unas pocas exageradas.
 - Las miniaturas solo se dibujan en la pestaña abierta, y cada una guarda su firma (`_sig`) para no redibujar si nada cambió.
 - `localStorage`: `boceto-state` (estado + pestaña + candados), `boceto-favs`, `boceto-recent`, `boceto-lang`.
 - Enlace: `#a=` + JSON en base64url con las `DESIGN_KEYS`.

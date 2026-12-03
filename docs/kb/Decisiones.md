@@ -11,6 +11,10 @@ tags: [boceto, adr]
 | 2026-12-03 | Trazo de boceto con filtro de desplazamiento sobre todo el dibujo | Un solo filtro: barato y coherente. Aplicarlo por pieza haría que rellenos y líneas se separen de forma distinta. |
 | 2026-12-03 | "Fantasma" del lápiz debajo del dibujo | Así solo asoma en los bordes. Una pasada de solo líneas encima mostraría trazos ocultos (la cara bajo el pelo). |
 | 2026-12-03 | Candados por grupo | Sin ellos, Sorpréndeme destruye lo que ya te gustó. |
-| 2026-12-03 | Variar = solo colores, sin tocar la piel | La piel es identidad; los colores de ropa y pelo son lo que uno quiere explorar. |
+| 2026-12-03 | Variar = solo colores, sin tocar la piel | La piel es identidad; los colores de ropa y pelo son lo que uno quiere explorar. *(Reemplazada abajo.)* |
+| 2026-12-03 | Rediseño: blanco y negro, sin relleno de piel; detalles con tono de tinta (negro, rayado, punteado, blanco) | Pedido: menos genéricos, con personalidad, estilo boceto o una línea. Costo: sin color de piel no hay forma directa de mostrar tono de piel; se podría ofrecer un sombreado leve de cara si se pide. |
+| 2026-12-03 | Personalidad = asimetría + proporciones + detalles narrativos | Lo genérico viene de caras simétricas con rasgos en el mismo sitio. Se agregaron inclinación, mirada, ceja escéptica, sonrisa ladeada, proporciones por rasgo y extras (lápiz en la oreja, curita, audífonos). |
+| 2026-12-03 | "Una línea" = trazo limpio sin temblor ni fantasma, no un trazo continuo real | Un solo trazo continuo exige dibujar cada combinación a mano; con piezas intercambiables no es posible. Se logra la estética, no la técnica. |
+| 2026-12-03 | Variar = mismas piezas, otros tonos, mirada y proporciones | En B/N ya no hay colores que variar; lo que cambia el carácter sin cambiar las piezas son proporciones y mirada. |
 | 2026-12-03 | Favoritos guardan el estado, no una imagen | Pesa poco, se redibuja con cualquier mejora del dibujo y permite exportar/importar en JSON. |
 | 2026-12-03 | Nombre "Boceto" | Nombre de trabajo; se cambia en `index.html`, `manifest.webmanifest`, `js/i18n.js`. |

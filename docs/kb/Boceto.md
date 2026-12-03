@@ -7,7 +7,7 @@ actualizado: 2026-12-03
 ---
 # Boceto — mapa del proyecto
 
-Creador de avatares con trazo de boceto. Web estática para GitHub Pages, hermana de [[Tapiz]] (misma interfaz).
+Creador de avatares a tinta en blanco y negro, con personalidad (asimetría, proporciones, mirada, detalles). Web estática para GitHub Pages, hermana de [[Tapiz]] (misma interfaz).
 
 ## Notas
 - [[Arquitectura]]: archivos, orden de capas, cómo se dibuja.
@@ -18,4 +18,4 @@ Creador de avatares con trazo de boceto. Web estática para GitHub Pages, herman
 - [[Pendientes]]: ideas y deuda conocida.
 
 ## En una línea
-Estado → `renderAvatar()` → SVG 512 × 512 con filtro de temblor → vista previa, miniaturas, PNG/SVG.
+Estado → `renderAvatar()` → SVG 512 × 512 en tinta + tonos, con filtro de temblor → vista previa, miniaturas, PNG/SVG.

@@ -7,13 +7,14 @@ tags: [boceto, receta]
 1. **Dibuja en el lienzo de 512.** Usa las referencias de [[Arquitectura]] (ojos en y = 236, etc.). Usa solo comandos absolutos `M L C Q Z` para que se lea fácil.
 2. **Agrega la entrada** al catálogo en `js/parts.js`:
    ```js
-   miPieza: { n: ["Nombre ES", "Name EN"], draw: (c) => c.path("M…Z", c.hatColor) },
+   miPieza: { n: ["Nombre ES", "Name EN"], draw: (c) => c.path("M…Z", c.hat) },
    ```
-   - Piezas simétricas (ojos, cejas, rubor, aretes): usa `left` y el lado derecho sale reflejado.
+   - Piezas simétricas (ojos, cejas, mejillas, arrugas, aretes): usa `left` y el lado derecho sale reflejado. En arrugas, `eyes: true` hace que la pieza siga a los ojos.
+   - Extras: `body: true` si va en el cuerpo (no gira con la cabeza).
    - Peinados: `front` (sobre la cara) y, si el pelo cae por detrás, `back`. Si el peinado es al ras, agrega `noSkull: true`.
    - Sombreros: agrega `mask: [x0, x1, y]` con la caja donde el pelo debe ocultarse.
-3. **Colores:** usa los de `c` (`c.hair`, `c.shirt`…). Para tonos derivados usa `c.shade(color, ±0.x)`. Usa `{ raw: true }` solo si el color no debe aclararse en modo pastel ni volverse papel en "solo línea".
+3. **Blanco y negro:** rellena con el tono de su grupo (`c.hair`, `c.beard`, `c.hat`, `c.shirt`) o con `PAPER`/`c.ink`. Las líneas interiores sobre un tono van en su contraste (`c.hairLine`, `c.shirtLine`…), si no, desaparecen sobre el negro. Sombras: `c.hatch()` o `c.dots()`, nunca grises. La cara no lleva relleno: es `c.skin` (papel).
 4. **Azar:** si la pieza es rara o "especial", ajusta su peso en `randomAvatar()` (`js/app.js`).
 5. **Revisa:** abre `index.html`, ve a la pestaña y compara la miniatura con el avatar grande. Si la miniatura se corta, ajusta `CROPS` en `js/data.js`.
-6. Si agregas un grupo nuevo: entrada en `CATALOG`, en `DEFAULT_AVATAR`, en `GROUPS` (`js/app.js`), en `CROPS`, en `LOCKS` y su texto `g_<clave>` en `js/i18n.js`.
+6. Si agregas un grupo nuevo: entrada en `CATALOG`, en `DEFAULT_AVATAR`, en `GROUPS` (`js/app.js`), en `CROPS`, en `randomAvatar()`, en `LOCKS` y su texto `g_<clave>` en `js/i18n.js`.
 7. Actualiza [[Catálogo de piezas]].

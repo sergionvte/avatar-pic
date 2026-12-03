@@ -367,8 +367,8 @@ button.lock[aria-pressed="true"] { color: var(--accent); background: var(--accen
 @media (hover: hover) { button.lock:hover { color: var(--fg); background: var(--surface-2); } }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 12px 10px; }
-.tiles-eyes, .tiles-brows, .tiles-nose, .tiles-mouth, .tiles-mustache, .tiles-freckles, .tiles-blush, .tiles-glasses, .tiles-earrings { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
-.tiles-shirt, .tiles-hat { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.tiles-eyes, .tiles-brows, .tiles-nose, .tiles-mouth, .tiles-mustache, .tiles-freckles, .tiles-blush, .tiles-glasses, .tiles-earrings, .tiles-lines { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.tiles-shirt, .tiles-hat, .tiles-extra { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .tile { position: relative; display: grid; gap: 6px; justify-items: center; align-content: start; cursor: pointer; font-size: 12px; color: var(--muted); text-align: center; }
 .tile .art { display: block; width: 100%; border-radius: 12px; overflow: hidden; background: var(--surface-2); outline: 1px solid var(--tile-edge); outline-offset: -1px; transition: outline-color .12s, outline-offset .12s, transform .1s; }
 .tile .art svg { display: block; width: 100%; height: auto; }
@@ -393,3 +393,11 @@ button.lock[aria-pressed="true"] { color: var(--accent); background: var(--accen
   .swatches input.custom { width: 40px; height: 40px; }
   button.lock { width: 40px; height: 36px; }
 }
+
+/* Ink tones (hair, beard, hat, clothes) */
+.swatch.tone { background: #fff !important; box-shadow: inset 0 0 0 1.5px #1a1a1a; }
+.swatch.tone-negro { background: #1a1a1a !important; }
+.swatch.tone-rayado { background: repeating-linear-gradient(45deg, #1a1a1a 0 1.6px, #fff 1.6px 5px) !important; }
+.swatch.tone-puntos { background: radial-gradient(circle, #1a1a1a 1.3px, transparent 1.6px) 0 0 / 6px 6px, #fff !important; }
+.swatch.tone[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px #1a1a1a, 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.seg.gaze { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }

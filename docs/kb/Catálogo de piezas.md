@@ -8,22 +8,27 @@ La clave del estado está entre paréntesis. La fuente de verdad es `js/parts.js
 
 | Grupo | Opciones |
 | --- | --- |
-| Cara (`face`) | ovalada, redonda, cuadrada, corazón, alargada, diamante |
-| Ojos (`eyes`) | abiertos, puntos, felices, relajados, almendrados, pestañas, sorpresa, cerrados, guiño, cansados |
-| Cejas (`brows`) | natural, gruesas, arqueadas, rectas, enojadas, preocupadas, finas, sin cejas |
-| Nariz (`nose`) | botón, recta, redonda, respingada, grande, puntitos, triangular |
-| Boca (`mouth`) | sonrisa, risa, neutral, pícara, sorpresa, lengua, triste, labios, dientes |
+| Cara (`face`) | ovalada, redonda, cuadrada, corazón, alargada, diamante, mandíbula ancha |
+| Ojos (`eyes`) | abiertos, puntos, grandes, entrecerrados, felices, relajados, pestañas, sorpresa, cerrados, guiño, cansados |
+| Mirada (`gaze`) | al frente, izquierda, derecha, arriba, abajo |
+| Cejas (`brows`) | natural, escéptica (una levantada), gruesas, arqueadas, rectas, enojadas, preocupadas, uniceja, finas, sin cejas |
+| Nariz (`nose`) | recta, botón, redonda, respingada, grande, aguileña, ancha, puntitos |
+| Boca (`mouth`) | pícara, sonrisa, risa, sonrisa ladeada, neutral, mueca, silbando, sorpresa, lengua, triste, labios, dientes |
+| Arrugas y marcas (`lines`) | ninguno, ojeras, patas de gallo, de expresión, hoyuelos, frente, cicatriz, curita, barbilla partida |
 | Pecas (`freckles`) | sin pecas, pocas, muchas, lunar |
-| Rubor (`blush`) | sin rubor, rubor, rayitas |
-| Peinado (`hair`) | calvo, rapado, corto, copete, rizado, afro, largo lacio, ondulado, bob, chongo, cola de caballo, mohicano, picos, trenzas, flequillo de lado, melena |
+| Mejillas (`blush`) | sin rubor, rayitas, sombreado, espiral |
+| Peinado (`hair`) | calvo, rapado, despeinado, corto, raya de lado, copete, rizado, afro, rastas, largo lacio, ondulado, bob, chongo, cola de caballo, mohicano, picos, trenzas, flequillo de lado, melena |
 | Barba (`beard`) | sin barba, sombra, corta, larga, candado, chiva, patillas |
 | Bigote (`mustache`) | sin bigote, clásico, manubrio, herradura, lápiz, morsa |
-| Lentes (`glasses`) | sin lentes, redondos, cuadrados, aviador, ojo de gato, de sol, medio aro |
+| Lentes (`glasses`) | sin lentes, redondos, cuadrados, aviador, ojo de gato, de sol, medio aro, monóculo |
 | Sombrero (`hat`) | sin sombrero, gorra, gorro, fedora, vaquero, boina, copa, pescador, corona, moño |
+| Algo que lo distinga (`extra`) | nada, audífonos, lápiz en la oreja, flor, palillo · de cuerpo: collar, bufanda, corbatín |
 | Aretes (`earrings`) | sin aretes, broquel, aro, gota |
-| Prenda (`shirt`) | camiseta, cuello V, rayas, sudadera, camisa, cuello alto, saco, overol |
+| Prenda (`shirt`) | camiseta, rayas, cuello V, sudadera, camisa, cuadros, cuello alto, saco, overol |
 | Decoración (`deco`) | liso, círculo, garabato, puntos, rayas, rayos |
 
-Colores: paletas en `js/data.js` (`SKINS`, `HAIR_NATURAL`, `HAIR_FUN`, `EYE_COLORS`, `CLOTH`, `FRAMES`, `METALS`, `BGS`, `INKS`). Cualquier otro color se elige con el selector nativo.
+Tonos (`hairTone`, `beardTone`, `hatTone`, `shirtTone`): negro, rayado, punteado, blanco. `beardTone: ""` = igual que el pelo.
+Proporciones (`TRAITS` en `js/data.js`, `[mín, máx, defecto, dispersión]`): `tilt`, `eyeGap`, `eyeSize`, `featY`, `noseSize`, `mouthW`.
+Colores (solo fondo y línea): `BGS`, `INKS`. Cualquier otro se elige con el selector nativo.
 
 Para agregar opciones: [[Cómo agregar una pieza]].
