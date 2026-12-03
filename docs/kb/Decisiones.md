@@ -16,6 +16,7 @@ tags: [avatar-pic, adr]
 | 2026-12-03 | Personalidad = asimetría + proporciones + detalles narrativos | Lo genérico viene de caras simétricas con rasgos en el mismo sitio. Se agregaron inclinación, mirada, ceja escéptica, sonrisa ladeada, proporciones por rasgo y extras (lápiz en la oreja, curita, audífonos). |
 | 2026-12-03 | ~~"Una línea" como trazo~~ → reemplazado por "Limpio" | Lo que se buscaba era el estilo, no la técnica de un trazo continuo. |
 | 2026-12-03 | Estilo por defecto tipo Notion (referencia de estilo, no copia): trazo "Limpio" grueso y parejo (sw 4.2, temblor mínimo), sin papel, sin fantasma, sin sombra de cuello, fondo liso, ojos de punto | Pedido explícito. El azar favorece pelo negro sólido y ojos de punto; rayado/punteado quedan como opción. Boceto y Tinta siguen disponibles en Estilo. |
+| 2026-12-03 | Rizado y afro con silueta de bucles irregulares + espirales sueltas | La versión de círculos en fila con el mismo arco blanco se veía como un patrón de sellos, no como pelo. |
 | 2026-12-03 | Variar = mismas piezas, otros tonos, mirada y proporciones | En B/N ya no hay colores que variar; lo que cambia el carácter sin cambiar las piezas son proporciones y mirada. |
 | 2026-12-03 | Favoritos guardan el estado, no una imagen | Pesa poco, se redibuja con cualquier mejora del dibujo y permite exportar/importar en JSON. |
 | 2026-12-03 | Nombre "Avatar-pic" (antes "Boceto", nombre de trabajo) | Coincide con el repo. Claves de localStorage `avatar-pic-*`. |

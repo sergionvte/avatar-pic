@@ -7,7 +7,7 @@
 // Reference points: head centre x = 256, eye line y = 236 (left eye x = 216), mouth ≈ 300.
 // The first option of each group is the fallback used when a stored id is unknown.
 
-// Points along an ellipse arc (degrees, 0 = right, 90 = up) — used for curls and afro clouds.
+// Points along an ellipse arc (degrees, 0 = right, 90 = up; a0 > a1 runs clockwise on screen).
 function arcPoints(cx, cy, rx, ry, a0, a1, n) {
   const pts = [];
   for (let i = 0; i < n; i++) {
@@ -16,6 +16,41 @@ function arcPoints(cx, cy, rx, ry, a0, a1, n) {
   }
   return pts;
 }
+
+// Stable pseudo-random 0…1 from an integer (curl sizes must not change between renders).
+const hash01 = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// Closed outline through `pts` with a round bump on every segment, bulging to the left of the
+// direction of travel: outwards for a clockwise outline (screen coordinates). b = bump height.
+function bumpy(pts, b, seed = 0) {
+  const f = (n) => n.toFixed(1);
+  let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, k = (b * 1.33 * (0.65 + 0.7 * hash01(i + seed))) / L;
+    const nx = (y1 - y0) * k, ny = -(x1 - x0) * k;
+    d += ` C${f(x0 + nx)} ${f(y0 + ny)} ${f(x1 + nx)} ${f(y1 + ny)} ${f(x1)} ${f(y1)}`;
+  }
+  return d + " Z";
+}
+// One curl: a small spiral growing outwards, turned `rot` degrees.
+function spiral(c, x, y, r, rot, color, sw = 0.55) {
+  let d = "";
+  for (let i = 0; i <= 16; i++) {
+    const t = i / 16, a = (rot * Math.PI) / 180 + t * Math.PI * 1.8, rr = r * (0.2 + 0.8 * t);
+    d += `${i ? " L" : "M"}${(x + rr * Math.cos(a)).toFixed(1)} ${(y + rr * Math.sin(a)).toFixed(1)}`;
+  }
+  return c.line(d, { sw, color: color || c.hairLine });
+}
+// Curly fringe: a bumpy cap whose lower edge is a row of curls over the forehead, plus
+// a couple of loose ringlets on the skin.
+const CURLY_HAIRLINE = [[352, 228], [342, 198], [320, 176], [290, 166], [256, 163], [222, 166], [192, 176], [170, 198], [160, 228]];
+const curlyFront = (c, top) => {
+  const outer = arcPoints(256, 180, 114, top, 206, -26, 15);
+  let m = c.path(bumpy(outer.concat(CURLY_HAIRLINE), 14), c.hair);
+  [[206, 122, 8, 0], [250, 100, 9, 70], [298, 114, 8, 200], [334, 150, 7, 120], [180, 160, 7, 300], [228, 146, 6, 160],
+    [276, 142, 7, 30], [322, 194, 6, 250], [190, 206, 6, 90], [256, 132, 5, 300]].forEach(([x, y, r, a]) => { m += spiral(c, x, y, r, a); });
+  return m + spiral(c, 238, 186, 6, 40, c.ink, 0.8) + spiral(c, 286, 182, 5, 220, c.ink, 0.8);
+};
 
 // ---------- face ----------
 // w = half width at the eye line (ears and glasses arms attach there), chin = lowest point.
@@ -184,23 +219,16 @@ const HAIRS = {
   copete: { n: ["Copete", "Quiff"], front: (c) =>
       c.path("M150 212 C140 154 160 96 226 82 C254 62 318 66 344 96 C368 124 368 176 360 212 C354 186 346 168 334 158 C300 160 256 156 220 148 C196 160 168 180 150 212 Z", c.hair)
       + c.strands("M226 82 C252 96 280 104 330 112 M206 112 C240 118 280 124 322 132 M240 70 C270 76 300 84 330 98") },
-  rizado: { n: ["Rizado", "Curly"], front: (c) => {
-      let m = c.path("M152 222 C140 124 198 92 256 92 C314 92 372 124 360 222 C344 186 304 166 256 166 C208 166 168 186 152 222 Z", c.hair, { noStroke: true });
-      for (const [x, y] of arcPoints(256, 186, 100, 88, -12, 192, 13)) m += c.circle(x, y, 26, c.hair) + c.curl(x, y, 9);
-      for (const [x, y] of arcPoints(256, 232, 96, 66, 22, 158, 7)) m += c.circle(x, y, 17, c.hair) + c.curl(x, y, 6);
-      return m; } },
-  afro: { n: ["Afro", "Afro"],
+  rizado: { n: ["Rizado", "Curly"], front: (c) => curlyFront(c, 98) },
+  // bigBack: the hair puffs out around a hat instead of being hidden under it.
+  afro: { n: ["Afro", "Afro"], bigBack: true,
     back: (c) => {
-      let m = "";
-      for (const [x, y] of arcPoints(256, 180, 150, 132, 0, 342, 20)) m += c.circle(x, y, 38, c.hair);
-      return m + c.ellipse(256, 180, 150, 132, c.hair, { noStroke: true })
-        + c.strands("M170 120 q8 -8 16 0 M330 110 q8 -8 16 0 M150 200 q8 -8 16 0 M346 210 q8 -8 16 0 M250 70 q8 -8 16 0 M200 84 q8 -8 16 0 M300 80 q8 -8 16 0");
-    },
-    front: (c) => {
-      let m = c.path("M156 220 C146 140 196 108 256 108 C316 108 366 140 356 220 C340 184 300 170 256 170 C212 170 172 184 156 220 Z", c.hair, { noStroke: true });
-      for (const [x, y] of arcPoints(256, 238, 98, 68, 14, 166, 9)) m += c.circle(x, y, 16, c.hair);
+      const n = 22, rim = arcPoints(256, 188, 146, 118, 90, 90 - (360 * (n - 1)) / n, n);
+      let m = c.path(bumpy(rim, 20, 7), c.hair);
+      arcPoints(256, 188, 120, 96, 200, -20, 12).forEach(([x, y], i) => { m += spiral(c, x, y, 7 + 3 * hash01(i), i * 67); });
       return m;
-    } },
+    },
+    front: (c) => curlyFront(c, 104) },
   rastas: { n: ["Rastas", "Locs"],
     back: (c) => {
       let m = "";

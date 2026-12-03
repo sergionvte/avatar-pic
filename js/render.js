@@ -160,7 +160,7 @@ function renderAvatar(st, opt = {}) {
   const masked = (m) => m ? (hairMask ? `<g${hairMask}>${m}</g>` : m) : "";
 
   let headBack = "";
-  if (hair.back) headBack += masked(hair.back(c));
+  if (hair.back) headBack += hair.bigBack ? hair.back(c) : masked(hair.back(c));
   else if (hair.front && !hair.noSkull) headBack += masked(c.ellipse(256, 182, 104, 88, c.hair, { noStroke: true }));
   headBack += EARS(c);
 
