@@ -718,10 +718,22 @@ const strokeP = (d, col, w) => `<path d="${d}" fill="none" stroke="${col}" strok
 const sparkle = (x, y, s) => `M${f1(x)} ${f1(y - s)} Q${f1(x)} ${f1(y)} ${f1(x + s)} ${f1(y)} Q${f1(x)} ${f1(y)} ${f1(x)} ${f1(y + s)} Q${f1(x)} ${f1(y)} ${f1(x - s)} ${f1(y)} Q${f1(x)} ${f1(y)} ${f1(x)} ${f1(y - s)} Z`;
 const heart = (x, y, s) => `M${f1(x)} ${f1(y + s * 0.9)} C${f1(x - s * 1.5)} ${f1(y - s * 0.1)} ${f1(x - s * 0.8)} ${f1(y - s * 1.1)} ${f1(x)} ${f1(y - s * 0.35)} C${f1(x + s * 0.8)} ${f1(y - s * 1.1)} ${f1(x + s * 1.5)} ${f1(y - s * 0.1)} ${f1(x)} ${f1(y + s * 0.9)} Z`;
 const cloud = (x, y, k) => `M${f1(x - 46 * k)} ${f1(y)} C${f1(x - 60 * k)} ${f1(y)} ${f1(x - 60 * k)} ${f1(y - 24 * k)} ${f1(x - 42 * k)} ${f1(y - 24 * k)} C${f1(x - 40 * k)} ${f1(y - 48 * k)} ${f1(x - 6 * k)} ${f1(y - 52 * k)} ${f1(x + 2 * k)} ${f1(y - 34 * k)} C${f1(x + 14 * k)} ${f1(y - 46 * k)} ${f1(x + 40 * k)} ${f1(y - 40 * k)} ${f1(x + 38 * k)} ${f1(y - 22 * k)} C${f1(x + 60 * k)} ${f1(y - 22 * k)} ${f1(x + 60 * k)} ${f1(y)} ${f1(x + 44 * k)} ${f1(y)} Z`;
+// g: the heading the option is listed under (DECO_GROUPS).
+const DECO_GROUPS = { basico: ["Formas", "Shapes"], patron: ["Patrones", "Patterns"], garabato: ["Garabatos", "Scribbles"], divertido: ["Divertidos", "Fun"], tech: ["Tech", "Tech"] };
+const star5 = (x, y, r) => arcPoints(x, y, r, r, 90, 450, 11).slice(0, 10).map(([px, py], i) => { const k = i % 2 ? 0.45 : 1; return `${i ? "L" : "M"}${f1(x + (px - x) * k)} ${f1(y + (py - y) * k)}`; }).join(" ") + " Z";
+const spiralD = (x, y, r0, r1, turns, ry = 1) => {
+  let d = "";
+  for (let i = 0, a = 0, n = turns * 40; i <= n; i++, a = (i / n) * turns * Math.PI * 2) {
+    const r = r0 + (r1 - r0) * (i / n);
+    d += `${i ? " L" : "M"}${f1(x + r * Math.cos(a))} ${f1(y + r * ry * Math.sin(a))}`;
+  }
+  return d;
+};
 const DECOS = {
-  ninguno: { n: ["Liso", "Plain"], draw: () => "" },
-  circulo: { n: ["Círculo", "Circle"], draw: (c) => c.circle(256, 212, 190, c.dk(0.06), { noStroke: true }) },
-  mancha: { n: ["Mancha", "Blob"], draw: (c) => {
+  // ---- shapes ----
+  ninguno: { g: "basico", n: ["Liso", "Plain"], draw: () => "" },
+  circulo: { g: "basico", n: ["Círculo", "Circle"], draw: (c) => c.circle(256, 212, 190, c.dk(0.06), { noStroke: true }) },
+  mancha: { g: "basico", n: ["Mancha", "Blob"], draw: (c) => {
       const pts = [];
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2, r = 196 + 20 * Math.sin(a * 3 + 1) + 12 * Math.cos(a * 5 + 2);
@@ -729,29 +741,25 @@ const DECOS = {
       }
       return fillP(smoothClosed(pts), c.dk(0.07));
     } },
-  arco: { n: ["Arco", "Arch"], draw: (c) => fillP("M70 512 L70 240 C70 137 153 54 256 54 C359 54 442 137 442 240 L442 512 Z", c.dk(0.07)) },
-  marco: { n: ["Marco", "Frame"], draw: (c) => strokeP("M70 24 L442 24 Q488 24 488 70 L488 442 Q488 488 442 488 L70 488 Q24 488 24 442 L24 70 Q24 24 70 24 Z", c.dk(0.14), 5)
-      + strokeP("M78 40 L434 40 Q472 40 472 78 L472 434 Q472 472 434 472 L78 472 Q40 472 40 434 L40 78 Q40 40 78 40 Z", c.dk(0.14), 2) },
-  garabato: { n: ["Garabato", "Scribble"], draw: (c) => {
-      // Three loose loops around the head, like a quick pencil circle.
-      let d = "";
-      for (let i = 0, a = 0; a < Math.PI * 6.2; i++, a += 0.07) {
-        const r = 178 + 12 * Math.sin(a * 1.3) + 5 * Math.sin(a * 3.1);
-        d += `${i ? " L" : "M"}${(256 + r * Math.cos(a)).toFixed(1)} ${(212 + r * 0.97 * Math.sin(a)).toFixed(1)}`;
-      }
-      return c.line(d, { sw: 0.8, color: c.dk(0.25) });
+  arco: { g: "basico", n: ["Arco", "Arch"], draw: (c) => fillP("M70 512 L70 240 C70 137 153 54 256 54 C359 54 442 137 442 240 L442 512 Z", c.dk(0.07)) },
+  explosion: { g: "basico", n: ["Explosión", "Burst"], draw: (c) => {
+      const pts = arcPoints(256, 226, 1, 1, 90, 450, 25).slice(0, 24).map(([x, y], i) => { const r = i % 2 ? 170 + 14 * hash01(i) : 236 + 20 * hash01(i + 9); return `${i ? "L" : "M"}${f1(256 + (x - 256) * r)} ${f1(226 + (y - 226) * r)}`; });
+      return fillP(pts.join(" ") + " Z", c.dk(0.07));
     } },
-  puntos: { n: ["Puntos", "Dots"], draw: (c) => {
+  marco: { g: "basico", n: ["Marco", "Frame"], draw: (c) => strokeP("M70 24 L442 24 Q488 24 488 70 L488 442 Q488 488 442 488 L70 488 Q24 488 24 442 L24 70 Q24 24 70 24 Z", c.dk(0.14), 5)
+      + strokeP("M78 40 L434 40 Q472 40 472 78 L472 434 Q472 472 434 472 L78 472 Q40 472 40 434 L40 78 Q40 40 78 40 Z", c.dk(0.14), 2) },
+  // ---- patterns ----
+  puntos: { g: "patron", n: ["Puntos", "Dots"], draw: (c) => {
       let m = "";
       for (let y = 18; y < 512; y += 34) for (let x = 18 + ((y / 34) % 2) * 17; x < 512; x += 34) m += `<circle cx="${x}" cy="${y}" r="3" fill="${c.dk(0.14)}"/>`;
       return m;
     } },
-  lunares: { n: ["Lunares", "Polka dots"], draw: (c) => {
+  lunares: { g: "patron", n: ["Lunares", "Polka dots"], draw: (c) => {
       let m = "";
       for (let y = 32, row = 0; y < 560; y += 64, row++) for (let x = (row % 2) * 32; x < 560; x += 64) m += `<circle cx="${x}" cy="${y}" r="13" fill="${c.dk(0.08)}"/>`;
       return m;
     } },
-  medioTono: { n: ["Medio tono", "Halftone"], draw: (c) => {
+  medioTono: { g: "patron", n: ["Medio tono", "Halftone"], draw: (c) => {
       let m = "";
       for (let y = 8; y < 512; y += 16) for (let x = 8 + ((y / 16) % 2) * 8; x < 520; x += 16) {
         const r = Math.min(6.5, Math.max(0, ((Math.hypot(x - 256, y - 236) - 170) / 200) * 6.5));
@@ -759,37 +767,43 @@ const DECOS = {
       }
       return m;
     } },
-  rayas: { n: ["Rayas", "Stripes"], draw: (c) => {
+  rayas: { g: "patron", n: ["Rayas", "Stripes"], draw: (c) => {
       let d = "";
       for (let k = -512; k < 512; k += 30) d += `M${k} 512 L${k + 512} 0 `;
-      return c.line(d, { sw: 3, color: c.dk(0.06) });
+      return strokeP(d, c.dk(0.06), 12.6);
     } },
-  cruzadas: { n: ["Diagonales cruzadas", "Crosshatch"], draw: (c) => {
+  cruzadas: { g: "patron", n: ["Diagonales cruzadas", "Crosshatch"], draw: (c) => {
       let d = "";
       for (let k = -512; k < 512; k += 26) d += `M${k} 512 L${k + 512} 0 M${k} 0 L${k + 512} 512 `;
       return strokeP(d, c.dk(0.08), 2.5);
     } },
-  cuadricula: { n: ["Cuadrícula", "Grid"], draw: (c) => {
+  cuadricula: { g: "patron", n: ["Cuadrícula", "Grid"], draw: (c) => {
       let d = "";
       for (let k = 16; k < 512; k += 32) d += `M${k} 0 L${k} 512 M0 ${k} L512 ${k} `;
       return strokeP(d, c.dk(0.1), 2);
     } },
-  cuadros: { n: ["Cuadros", "Checks"], draw: (c) => {
+  libreta: { g: "patron", n: ["Libreta", "Notebook"], draw: (c) => {
+      let d = "";
+      for (let y = 40; y < 512; y += 28) d += `M0 ${y} L512 ${y} `;
+      return strokeP(d, c.dk(0.1), 2) + strokeP("M66 0 L66 512 M72 0 L72 512", c.dk(0.2), 2)
+        + [100, 256, 412].map((y) => `<circle cx="28" cy="${y}" r="9" fill="${c.dk(0.12)}"/>`).join("");
+    } },
+  cuadros: { g: "patron", n: ["Cuadros", "Checks"], draw: (c) => {
       let d = "";
       for (let y = 0, j = 0; y < 512; y += 40, j++) for (let x = (j % 2) * 40; x < 512; x += 80) d += `M${x} ${y} h40 v40 h-40 Z `;
       return fillP(d, c.dk(0.06));
     } },
-  ondas: { n: ["Ondas", "Waves"], draw: (c) => {
+  ondas: { g: "patron", n: ["Ondas", "Waves"], draw: (c) => {
       let d = "";
       for (let y = 14; y < 540; y += 34) { d += `M-20 ${y}`; for (let x = -20; x < 520; x += 40) d += ` q10 -10 20 0 q10 10 20 0`; d += " "; }
       return strokeP(d, c.dk(0.1), 3);
     } },
-  zigzag: { n: ["Zigzag", "Zigzag"], draw: (c) => {
+  zigzag: { g: "patron", n: ["Zigzag", "Zigzag"], draw: (c) => {
       let d = "";
       for (let y = 20; y < 540; y += 40) { d += `M-10 ${y}`; for (let x = -10; x < 520; x += 24) d += ` l12 -10 l12 10`; d += " "; }
       return strokeP(d, c.dk(0.1), 3);
     } },
-  rayos: { n: ["Rayos", "Sunburst"], draw: (c) => {
+  rayos: { g: "patron", n: ["Rayos", "Sunburst"], draw: (c) => {
       let m = "";
       for (let i = 0; i < 18; i += 1) {
         const a0 = i * Math.PI / 9, a1 = a0 + Math.PI / 18;
@@ -797,15 +811,134 @@ const DECOS = {
       }
       return m;
     } },
-  estrellas: { n: ["Destellos", "Sparkles"], draw: (c) => jitter(74, 3, (x, y, r) => fillP(sparkle(x, y, 9 + 10 * r), c.dk(0.12))) },
-  corazones: { n: ["Corazones", "Hearts"], draw: (c) => jitter(70, 11, (x, y, r) => fillP(heart(x, y, 9 + 6 * r), c.dk(0.1))) },
-  confeti: { n: ["Confeti", "Confetti"], draw: (c) => jitter(52, 29, (x, y, r, i) => {
+  // ---- scribbles (marker / pen marks) ----
+  garabato: { g: "garabato", n: ["Garabato", "Scribble"], draw: (c) => {
+      // Three loose loops around the head, like a quick pencil circle.
+      let d = "";
+      for (let i = 0, a = 0; a < Math.PI * 6.2; i++, a += 0.07) {
+        const r = 178 + 12 * Math.sin(a * 1.3) + 5 * Math.sin(a * 3.1);
+        d += `${i ? " L" : "M"}${(256 + r * Math.cos(a)).toFixed(1)} ${(212 + r * 0.97 * Math.sin(a)).toFixed(1)}`;
+      }
+      return strokeP(d, c.dk(0.25), 3.4);
+    } },
+  rayones: { g: "garabato", n: ["Rayones de plumón", "Marker scribble"], draw: (c) => {
+      // Back-and-forth marker strokes filling a round patch behind the head.
+      let d = "";
+      for (let i = 0, t = -0.95; t <= 0.95; i++, t += 0.055) {
+        const y = 226 + t * 200, w = Math.sqrt(1 - t * t) * 205 * (0.92 + 0.1 * hash01(i)), side = i % 2 ? 1 : -1;
+        d += `${i ? " L" : "M"}${f1(256 + side * w)} ${f1(y + side * 14)}`;
+      }
+      return strokeP(d, c.dk(0.08), 15);
+    } },
+  espiral: { g: "garabato", n: ["Espiral", "Spiral"], draw: (c) => strokeP(spiralD(256, 226, 70, 330, 4.2, 0.95), c.dk(0.14), 3) },
+  emanata: { g: "garabato", n: ["Líneas de cómic", "Comic marks"], draw: (c) => {
+      let d = "";
+      for (const [i, [x, y]] of arcPoints(0, 0, 1, 1, -10, 190, 13).entries()) {
+        const r0 = 176 + 10 * hash01(i), r1 = r0 + 26 + 14 * hash01(i + 4);
+        d += `M${f1(256 + x * r0)} ${f1(226 + y * r0)} L${f1(256 + x * r1)} ${f1(226 + y * r1)} `;
+      }
+      return strokeP(d, c.dk(0.22), 5);
+    } },
+  doodles: { g: "garabato", n: ["Dibujitos", "Doodles"], draw: (c) => jitter(96, 41, (x, y, r, i) => {
+      const k = Math.floor(hash01(i + 77) * 6), s = 9 + 5 * r;
+      const d = k === 0 ? spiralD(x, y, 1, s, 2)
+        : k === 1 ? star5(x, y, s)
+        : k === 2 ? `M${f1(x - s * 0.7)} ${f1(y - s * 0.7)} L${f1(x + s * 0.7)} ${f1(y + s * 0.7)} M${f1(x + s * 0.7)} ${f1(y - s * 0.7)} L${f1(x - s * 0.7)} ${f1(y + s * 0.7)}`
+        : k === 3 ? `M${f1(x - s * 1.4)} ${f1(y)} q${f1(s * 0.35)} ${f1(-s * 0.6)} ${f1(s * 0.7)} 0 q${f1(s * 0.35)} ${f1(s * 0.6)} ${f1(s * 0.7)} 0 q${f1(s * 0.35)} ${f1(-s * 0.6)} ${f1(s * 0.7)} 0 q${f1(s * 0.35)} ${f1(s * 0.6)} ${f1(s * 0.7)} 0`
+        : k === 4 ? heart(x, y, s * 0.75)
+        : `M${f1(x - s)} ${f1(y + s * 0.6)} L${f1(x + s * 0.8)} ${f1(y - s * 0.6)} M${f1(x + s * 0.8)} ${f1(y - s * 0.6)} l${f1(-s * 0.55)} ${f1(s * 0.05)} M${f1(x + s * 0.8)} ${f1(y - s * 0.6)} l${f1(-s * 0.1)} ${f1(s * 0.5)}`;
+      return strokeP(d, c.dk(0.17), 2.6);
+    }) },
+  remolinos: { g: "garabato", n: ["Remolinos", "Swirls"], draw: (c) => jitter(110, 53, (x, y, r) => strokeP(spiralD(x, y, 2, 14 + 8 * r, 1.6), c.dk(0.13), 3)) },
+  // ---- fun ----
+  estrellas: { g: "divertido", n: ["Destellos", "Sparkles"], draw: (c) => jitter(74, 3, (x, y, r) => fillP(sparkle(x, y, 9 + 10 * r), c.dk(0.12))) },
+  corazones: { g: "divertido", n: ["Corazones", "Hearts"], draw: (c) => jitter(70, 11, (x, y, r) => fillP(heart(x, y, 9 + 6 * r), c.dk(0.1))) },
+  confeti: { g: "divertido", n: ["Confeti", "Confetti"], draw: (c) => jitter(52, 29, (x, y, r, i) => {
       const col = c.dk(0.13), a = hash01(i + 5) * Math.PI;
       if (r < 0.34) return `<circle cx="${f1(x)}" cy="${f1(y)}" r="4.5" fill="${col}"/>`;
       if (r < 0.67) return strokeP(`M${f1(x - 8 * Math.cos(a))} ${f1(y - 8 * Math.sin(a))} L${f1(x + 8 * Math.cos(a))} ${f1(y + 8 * Math.sin(a))}`, col, 4.5);
       return strokeP(`M${f1(x)} ${f1(y - 7)} L${f1(x + 7)} ${f1(y + 5)} L${f1(x - 7)} ${f1(y + 5)} Z`, col, 2.5);
     }) },
-  nubes: { n: ["Nubes", "Clouds"], draw: (c) => [[90, 116, 1.4], [424, 80, 1.15], [446, 300, 1.5], [66, 344, 1.05], [250, 36, 0.9]].map(([x, y, k]) => fillP(cloud(x, y, k), c.dk(0.07))).join("") },
+  nubes: { g: "divertido", n: ["Nubes", "Clouds"], draw: (c) => [[90, 116, 1.4], [424, 80, 1.15], [446, 300, 1.5], [66, 344, 1.05], [250, 36, 0.9]].map(([x, y, k]) => fillP(cloud(x, y, k), c.dk(0.07))).join("") },
+  arcoiris: { g: "divertido", n: ["Arcoíris", "Rainbow"], draw: (c) => [[232, 0.15], [204, 0.11], [176, 0.07]].map(([r, a]) =>
+      strokeP(`M${256 - r} 520 L${256 - r} 250 A${r} ${r} 0 0 1 ${256 + r} 250 L${256 + r} 520`, c.dk(a), 26)).join("") },
+  burbujas: { g: "divertido", n: ["Burbujas", "Bubbles"], draw: (c) => jitter(86, 61, (x, y, r) => {
+      const R = 6 + 13 * r;
+      return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(R)}" fill="none" stroke="${c.dk(0.14)}" stroke-width="2.6"/>`
+        + strokeP(`M${f1(x - R * 0.55)} ${f1(y - R * 0.1)} Q${f1(x - R * 0.5)} ${f1(y - R * 0.5)} ${f1(x - R * 0.1)} ${f1(y - R * 0.55)}`, c.dk(0.14), 2.2);
+    }) },
+  musica: { g: "divertido", n: ["Música", "Music"], draw: (c) => jitter(100, 71, (x, y, r, i) => {
+      const col = c.dk(0.15), two = r > 0.6;
+      let m = `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="7" ry="5" transform="rotate(-20 ${f1(x)} ${f1(y)})" fill="${col}"/>` + strokeP(`M${f1(x + 6)} ${f1(y - 2)} L${f1(x + 6)} ${f1(y - 30)}`, col, 2.6);
+      if (two) m += `<ellipse cx="${f1(x + 22)}" cy="${f1(y - 6)}" rx="7" ry="5" transform="rotate(-20 ${f1(x + 22)} ${f1(y - 6)})" fill="${col}"/>` + strokeP(`M${f1(x + 28)} ${f1(y - 8)} L${f1(x + 28)} ${f1(y - 36)} L${f1(x + 6)} ${f1(y - 30)}`, col, 2.6);
+      else m += strokeP(`M${f1(x + 6)} ${f1(y - 30)} q8 6 10 16`, col, 2.6);
+      return m;
+    }) },
+  espacio: { g: "divertido", n: ["Espacio", "Space"], draw: (c) =>
+      jitter(64, 83, (x, y, r) => r < 0.3 ? fillP(sparkle(x, y, 6 + 6 * r), c.dk(0.14)) : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.5 + 2 * r)}" fill="${c.dk(0.14)}"/>`)
+      + `<circle cx="420" cy="112" r="34" fill="${c.dk(0.1)}"/>` + strokeP("M366 132 C350 112 470 76 474 92 C478 106 380 150 366 132 Z", c.dk(0.18), 4)
+      + fillP("M92 92 C62 100 58 146 88 162 C70 140 72 108 92 92 Z", c.dk(0.14)) },
+  rayitos: { g: "divertido", n: ["Rayos eléctricos", "Lightning"], draw: (c) => jitter(98, 97, (x, y, r) => {
+      const s = 0.9 + 0.6 * r;
+      return fillP(`M${f1(x - 4 * s)} ${f1(y - 16 * s)} L${f1(x + 7 * s)} ${f1(y - 16 * s)} L${f1(x + 1 * s)} ${f1(y - 3 * s)} L${f1(x + 9 * s)} ${f1(y - 3 * s)} L${f1(x - 7 * s)} ${f1(y + 18 * s)} L${f1(x - 1 * s)} ${f1(y + 3 * s)} L${f1(x - 9 * s)} ${f1(y + 3 * s)} Z`, c.dk(0.13));
+    }) },
+  flores: { g: "divertido", n: ["Flores", "Flowers"], draw: (c) => jitter(92, 109, (x, y, r) => {
+      const R = 7 + 4 * r;
+      return arcPoints(x, y, R, R, 90, 450, 6).slice(0, 5).map(([px, py]) => `<circle cx="${f1(px)}" cy="${f1(py)}" r="${f1(R * 0.75)}" fill="${c.dk(0.08)}"/>`).join("")
+        + `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(R * 0.5)}" fill="${c.dk(0.2)}"/>`;
+    }) },
+  // ---- tech ----
+  circuito: { g: "tech", n: ["Circuito", "Circuit"], draw: (c) => {
+      const col = c.dk(0.14);
+      let d = "", nodes = "";
+      for (let i = 0, y = 30; y < 500; i++, y += 52) for (const side of [-1, 1]) {
+        const h = hash01(i * 2 + (side > 0 ? 1 : 0)), x0 = side < 0 ? -4 : 516, l1 = 40 + 70 * h, dy = (hash01(i + 31) > 0.5 ? 1 : -1) * 22, l2 = 18 + 40 * hash01(i + 57);
+        const x1 = x0 - side * l1, x2 = x1 - side * 22, x3 = x2 - side * l2;
+        d += `M${f1(x0)} ${y} L${f1(x1)} ${y} L${f1(x2)} ${y + dy} L${f1(x3)} ${y + dy} `;
+        nodes += `<circle cx="${f1(x3 - side * 5)}" cy="${y + dy}" r="5" fill="none" stroke="${col}" stroke-width="3"/>`;
+      }
+      return strokeP(d, col, 3) + nodes;
+    } },
+  pixeles: { g: "tech", n: ["Píxeles", "Pixels"], draw: (c) => {
+      let d = "", e = "";
+      for (let y = 0, i = 0; y < 512; y += 16) for (let x = 0; x < 512; x += 16, i++) {
+        const p = Math.min(1, Math.max(0, (Math.hypot(x + 8 - 256, y + 8 - 236) - 180) / 200));
+        if (hash01(i + 13) < p) (hash01(i + 7) < 0.5 ? (d += `M${x} ${y} h16 v16 h-16 Z `) : (e += `M${x} ${y} h16 v16 h-16 Z `));
+      }
+      return fillP(d, c.dk(0.08)) + fillP(e, c.dk(0.14));
+    } },
+  codigo: { g: "tech", n: ["Código", "Code"], draw: (c) => jitter(104, 127, (x, y, r, i) => {
+      const k = Math.floor(hash01(i + 3) * 3);
+      const d = k === 0 ? `M${f1(x - 14)} ${f1(y - 9)} L${f1(x - 22)} ${f1(y)} L${f1(x - 14)} ${f1(y + 9)} M${f1(x - 4)} ${f1(y + 11)} L${f1(x + 4)} ${f1(y - 11)} M${f1(x + 14)} ${f1(y - 9)} L${f1(x + 22)} ${f1(y)} L${f1(x + 14)} ${f1(y + 9)}`
+        : k === 1 ? `M${f1(x - 6)} ${f1(y - 12)} Q${f1(x - 12)} ${f1(y - 12)} ${f1(x - 12)} ${f1(y - 6)} L${f1(x - 12)} ${f1(y - 3)} Q${f1(x - 12)} ${f1(y)} ${f1(x - 16)} ${f1(y)} Q${f1(x - 12)} ${f1(y)} ${f1(x - 12)} ${f1(y + 3)} L${f1(x - 12)} ${f1(y + 6)} Q${f1(x - 12)} ${f1(y + 12)} ${f1(x - 6)} ${f1(y + 12)} M${f1(x + 6)} ${f1(y - 12)} Q${f1(x + 12)} ${f1(y - 12)} ${f1(x + 12)} ${f1(y - 6)} L${f1(x + 12)} ${f1(y - 3)} Q${f1(x + 12)} ${f1(y)} ${f1(x + 16)} ${f1(y)} Q${f1(x + 12)} ${f1(y)} ${f1(x + 12)} ${f1(y + 3)} L${f1(x + 12)} ${f1(y + 6)} Q${f1(x + 12)} ${f1(y + 12)} ${f1(x + 6)} ${f1(y + 12)}`
+        : `M${f1(x - 16)} ${f1(y - 8)} L${f1(x - 8)} ${f1(y)} L${f1(x - 16)} ${f1(y + 8)} M${f1(x - 2)} ${f1(y + 9)} L${f1(x + 16)} ${f1(y + 9)}`;
+      return strokeP(d, c.dk(0.15), 3);
+    }) },
+  binario: { g: "tech", n: ["Binario", "Binary"], draw: (c) => {
+      let d = "";
+      for (let y = 22, i = 0; y < 512; y += 34) for (let x = 14; x < 512; x += 26, i++) {
+        if (hash01(i + 201) < 0.25) continue;
+        d += hash01(i + 301) < 0.5 ? `M${x} ${y - 9} A5 9 0 1 0 ${x} ${y + 9} A5 9 0 1 0 ${x} ${y - 9} Z ` : `M${x - 4} ${y - 5} L${x} ${y - 9} L${x} ${y + 9} `;
+      }
+      return strokeP(d, c.dk(0.11), 2.4);
+    } },
+  red: { g: "tech", n: ["Red", "Network"], draw: (c) => {
+      const pts = [];
+      jitter(104, 149, (x, y) => { pts.push([x, y]); return ""; });
+      let d = "";
+      pts.forEach((p, i) => {
+        pts.map((q, j) => [j, Math.hypot(q[0] - p[0], q[1] - p[1])]).filter(([j]) => j > i).sort((a, b) => a[1] - b[1]).slice(0, 2)
+          .forEach(([j]) => { d += `M${f1(p[0])} ${f1(p[1])} L${f1(pts[j][0])} ${f1(pts[j][1])} `; });
+      });
+      return strokeP(d, c.dk(0.1), 2) + pts.map(([x, y]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="6" fill="${c.dk(0.16)}"/>`).join("");
+    } },
+  ventanas: { g: "tech", n: ["Ventanas", "Windows"], draw: (c) => {
+      const col = c.dk(0.16), win = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c.dk(0.03)}" stroke="${col}" stroke-width="3"/>`
+        + strokeP(`M${x} ${y + 20} L${x + w} ${y + 20} M${x + 16} ${y + 40} L${x + w * 0.7} ${y + 40} M${x + 16} ${y + 56} L${x + w * 0.5} ${y + 56}`, col, 3)
+        + [0, 1, 2].map((k) => `<circle cx="${x + 12 + k * 11}" cy="${y + 10}" r="3" fill="${col}"/>`).join("");
+      return win(26, 36, 150, 100) + win(356, 60, 134, 92) + win(18, 300, 128, 106) + win(374, 286, 120, 100)
+        + fillP("M440 218 L440 254 L449 246 L456 262 L463 259 L456 243 L468 243 Z", col);
+    } },
 };
 
 // Groups as shown in the UI: state key → catalogue.
@@ -813,5 +946,5 @@ const CATALOG = {
   face: FACES, ears: EARS, eyes: EYES, brows: BROWS, nose: NOSES, mouth: MOUTHS, lines: LINES, freckles: FRECKLES, blush: BLUSHES,
   dimples: DIMPLES,
   hair: HAIRS, beard: BEARDS, mustache: MUSTACHES, glasses: GLASSES, hat: HATS, extra: EXTRAS, earrings: EARRINGS,
-  shirt: SHIRTS, deco: DECOS,
+  shirt: SHIRTS, deco: DECOS, stroke: STROKES, texture: TEXTURES,
 };

@@ -14,4 +14,7 @@ tags: [avatar-pic, pendientes]
 - [x] Arrugas/ojeras, cicatriz, audífonos, bufanda, rastas (rediseño B/N).
 - [ ] Gestos tipo Tapet en la vista previa (deslizar = Sorpréndeme), si se piden.
 - [x] Rendimiento en celular (miniaturas sin filtro, perezosas y por tandas).
+- [x] 18 decoraciones nuevas en grupos (garabatos, divertidos, tech), 6 trazos nuevos y 7 texturas de papel.
+- [ ] Probar en Safari iOS las texturas (`mix-blend-mode` y `feDiffuseLighting` dentro de `<img>` y en el PNG exportado).
+- [ ] Si se piden: más papeles (cuaderno cuadriculado como textura, cartón) y trazo de acuarela.
 - [ ] Probar en un iPhone real la fluidez al deslizar los controles de proporciones.

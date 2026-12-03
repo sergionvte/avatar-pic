@@ -58,7 +58,8 @@
     for (const k of ["wobble", "weight"]) s[k] = Number.isFinite(+s[k]) ? Math.max(0, Math.min(100, Math.round(+s[k]))) : DEFAULT_AVATAR[k];
     s.zoom = Number.isFinite(+s.zoom) && +s.zoom > 0 ? Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], Math.round(+s.zoom))) : DEFAULT_AVATAR.zoom;
     s.seed = Math.abs(Math.round(+s.seed || 0)) % 997;
-    for (const k of ["shading", "paper"]) s[k] = s[k] !== false;
+    if ("paper" in s) { if (s.paper === true) s.texture = "grano"; delete s.paper; } // was a checkbox
+    s.shading = !!s.shading;
     if (!EXPORT_SIZES.includes(+s.exportSize)) s.exportSize = 1024;
     s.exportSize = +s.exportSize;
     if (!s.locks || typeof s.locks !== "object") s.locks = {};
@@ -110,26 +111,35 @@
     for (const e of entries) { e.target._near = e.isIntersecting; any = any || e.isIntersecting; }
     if (any) scheduleThumbs();
   }, { rootMargin: "600px 0px" });
-  const THUMB_IGNORE = ["wobble", "seed", "paper"]; // never visible in a thumbnail
+  const THUMB_IGNORE = ["wobble", "seed", "texture"]; // never visible in a thumbnail (texture tiles carry their own id)
+  const FULL_FRAME = ["deco", "texture"];
   const thumbSig = (st) => JSON.stringify(DESIGN_KEYS.filter((k) => !THUMB_IGNORE.includes(k)).map((k) => st[k]));
   function drawThumbs() {
     const t0 = performance.now();
     for (const fs of document.querySelectorAll("fieldset[data-parts]")) {
       if (fs.hidden) continue;
       const key = fs.dataset.parts;
-      const vb = key === "deco" ? "0 0 512 512" : zoomBox(CROPS[key]);
+      const vb = FULL_FRAME.includes(key) ? "0 0 512 512" : zoomBox(CROPS[key]);
+      const fx = key === "stroke" || key === "texture"; // these pickers show the effect itself
       for (const tile of fs.querySelectorAll(".tile")) {
         if (!tile._observed) { tile._observed = true; thumbIO.observe(tile); }
         if (!tile._near) continue; // drawn when scrolled into view
         const id = tile.dataset.id;
         // Straight head so the fixed crops frame each feature.
-        const st = Object.assign({}, state, { [key]: key === "hairVar" ? +id : id, tilt: 0, zoom: DEFAULT_AVATAR.zoom });
-        if (key === "deco") st.paper = false;
+        // Stroke and paper tiles (filtered, costly) use a fixed sample face, so "Surprise me" or a new feature
+        // doesn't redraw them: the stroke ones follow only your line weight, the paper ones your colours and stroke.
+        const base = key === "stroke" ? Object.assign({}, DEFAULT_AVATAR, { weight: state.weight })
+          : key === "texture" ? Object.assign({}, DEFAULT_AVATAR, { bg: state.bg, ink: state.ink, weight: state.weight, stroke: state.stroke }) : state;
+        const st = Object.assign({}, base, { [key]: key === "hairVar" ? +id : id, tilt: 0, zoom: DEFAULT_AVATAR.zoom });
+        if (key === "deco" || key === "stroke") st.texture = "ninguno";
+        if (fx) st.wobble = 50;
         if (key === "ears" || key === "earrings") Object.assign(st, { hair: "calvo", hat: "ninguno", extra: "ninguno" }); // long hair would hide them
         const sig = thumbSig(st) + vb;
         if (tile._sig === sig) continue; // unchanged: keep the drawing
         tile._sig = sig;
-        tile.querySelector(".art").innerHTML = renderAvatar(st, { uid: `t-${key}-${id}`, viewBox: vb, thumb: true });
+        const svg = renderAvatar(st, { uid: `t-${key}-${id}`, viewBox: vb, thumb: true, fx });
+        // Filtered tiles go in as images: rasterised once, instead of re-running the filters on every repaint.
+        tile.querySelector(".art").innerHTML = fx ? `<img alt="" decoding="async" src="data:image/svg+xml,${encodeURIComponent(svg)}">` : svg;
         if (performance.now() - t0 > 10) { scheduleThumbs(); return; } // continue next frame
       }
     }
@@ -151,7 +161,13 @@
   function buildParts(fs, key) {
     const grid = document.createElement("div");
     grid.className = "tiles tiles-" + key;
+    let group = null;
     for (const [id, part] of Object.entries(CATALOG[key])) {
+      if (part.g && part.g !== group && key === "deco") {
+        group = part.g;
+        const h = document.createElement("p"); h.className = "tiles-head"; h.textContent = tn(DECO_GROUPS[group]);
+        grid.append(h);
+      }
       const lab = document.createElement("label");
       lab.className = "tile"; lab.dataset.id = id;
       const inp = document.createElement("input");
@@ -270,7 +286,10 @@
     for (const fs of document.querySelectorAll("fieldset[data-tab='style'][data-color]")) buildSwatches(fs, fs.dataset.color, false);
     const deco = document.querySelector("fieldset[data-parts='deco']"); buildParts(deco, "deco"); deco.append($("decoStrengthBox")); // strength below the patterns
     const bgFs = document.querySelector("fieldset[data-lock='bg']"); lockButton(bgFs, "bg", t("bgLegend"));
-    segment($("strokeSeg"), "stroke", Object.entries(STROKES).map(([k, v]) => [k, tn(v.n)]), () => state.stroke, (v) => { state.stroke = v; });
+    // Stroke and paper pickers: tiles that show the effect (stroke tiles go first in their fieldset).
+    const strokeFs = $("strokeFs"); strokeFs.dataset.parts = "stroke"; buildParts(strokeFs, "stroke");
+    strokeFs.insertBefore(strokeFs.querySelector(".tiles"), strokeFs.querySelector("legend").nextSibling);
+    buildParts(document.querySelector("fieldset[data-parts='texture']"), "texture");
     segment($("shapeSeg"), "shape", Object.entries(SHAPES).map(([k, v]) => [k, tn(v.n)]), () => state.shape, (v) => { state.shape = v; });
     segment($("decoStrengthSeg"), "decoStrength", Object.entries(DECO_STRENGTH).map(([k, v]) => [k, tn(v.n)]), () => state.decoStrength, (v) => { state.decoStrength = v; });
     segment($("sizeSeg"), "size", EXPORT_SIZES.map((s) => [String(s), `${s} px`]), () => state.exportSize, (v) => { state.exportSize = +v; });
@@ -312,7 +331,7 @@
     for (const k of ["wobble", "weight"]) { $(k).value = state[k]; $(k + "Out").textContent = state[k]; paintRange($(k)); }
     $("zoom").value = state.zoom; $("zoomOut").textContent = state.zoom + "%"; paintRange($("zoom"));
     for (const k of Object.keys(TRAITS)) { const el = $("tr-" + k); el.value = state[k]; $("tr-" + k + "Out").textContent = traitText(k); paintRange(el); }
-    for (const k of ["shading", "paper", "transparent", "profile"]) $(k).checked = !!state[k];
+    for (const k of ["shading", "transparent", "profile"]) $(k).checked = !!state[k];
   }
 
   function setTab(tab) { state.tab = tab; $("panel").scrollTop = 0; syncVisibility(); scheduleThumbs(); persist(); }
@@ -547,7 +566,7 @@
       quickDraw();
     });
     $("zoom").addEventListener("input", (e) => { state.zoom = +e.target.value; $("zoomOut").textContent = state.zoom + "%"; paintRange(e.target); quickDraw(); });
-    for (const k of ["shading", "paper", "transparent", "profile"]) $(k).addEventListener("change", (e) => { state[k] = e.target.checked; draw(); });
+    for (const k of ["shading", "transparent", "profile"]) $(k).addEventListener("change", (e) => { state[k] = e.target.checked; draw(); });
     $("redraw").addEventListener("click", () => { checkpoint(); state.seed = (state.seed + 1 + Math.floor(Math.random() * 300)) % 997; draw(); setStatus(t("redrawn"), { undo: true }); });
     $("random").addEventListener("click", randomize);
     $("vary").addEventListener("click", vary);

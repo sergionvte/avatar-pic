@@ -31,7 +31,7 @@ const STR = {
   strokeLegend: ["Trazo", "Stroke"], wobble: ["Temblor", "Wobble"], weight: ["Grosor", "Weight"], shading: ["Sombra en el cuello", "Neck shadow"],
   redraw: ["Redibujar el trazo", "Redraw the lines"], inkLegend: ["Color de línea", "Line colour"], shapeLegend: ["Forma y tamaño", "Shape & size"], zoom: ["Tamaño del avatar", "Avatar size"],
   bgLegend: ["Fondo", "Background"], decoLegend: ["Decoración", "Decoration"], decoStrength: ["Intensidad del patrón", "Pattern strength"], exportLegend: ["Al descargar", "When downloading"],
-  paper: ["Textura de papel", "Paper texture"], transparent: ["Fondo transparente", "Transparent background"],
+  textureLegend: ["Textura del papel", "Paper texture"], transparent: ["Fondo transparente", "Transparent background"],
   favAdd: ["Guardar este avatar", "Save this avatar"], share: ["Copiar enlace", "Copy link"], saveSvg: ["Descargar SVG", "Download SVG"],
   favEmpty: ["Guarda avatares para volver a ellos más tarde. Se quedan en este navegador.", "Save avatars to come back to them later. They stay in this browser."],
   recentLegend: ["Recientes", "Recent"], recentEmpty: ["Aquí aparecen los avatares que genera «Sorpréndeme».", "Avatars from “Surprise me” show up here."],

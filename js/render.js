@@ -53,6 +53,41 @@ function drawGlasses(c, g, T) {
   return arm + c.mirror(arm) + lens() + c.mirror(lens()) + bridge;
 }
 
+// Paper textures: id → (id prefix, seed) → [defs, layer drawn over the picture]. Tints use multiply.
+const FULL = 'filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"';
+const MUL = 'style="mix-blend-mode:multiply"';
+const grainFx = (i, s, a = 0.3) => [`<filter id="${i}" ${FULL}><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="${s}"/><feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.17  0 0 0 0 0.12  0 0 0 ${a} -0.12"/></filter>`,
+  `<rect width="512" height="512" filter="url(#${i})"/>`];
+const tint = (col, op) => `<rect width="512" height="512" fill="${col}" opacity="${op}" ${MUL}/>`;
+const TEXTURE_FX = {
+  grano: grainFx,
+  kraft: (i, s) => {
+    const [gd, gl] = grainFx(i + "g", s, 0.4);
+    return [gd + `<filter id="${i}" ${FULL}><feTurbulence type="fractalNoise" baseFrequency="0.012 0.42" numOctaves="2" seed="${s + 3}"/><feColorMatrix values="0 0 0 0 0.42  0 0 0 0 0.3  0 0 0 0 0.16  1.6 0 0 0 -0.82"/></filter>`,
+      tint("#C49A5A", 0.3) + `<rect width="512" height="512" filter="url(#${i})" opacity="0.7"/>` + gl];
+  },
+  acuarela: (i, s) => {
+    const [gd, gl] = grainFx(i + "g", s, 0.25);
+    return [gd + `<filter id="${i}" ${FULL}><feTurbulence type="fractalNoise" baseFrequency="0.008" numOctaves="4" seed="${s + 5}"/><feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.5  1.6 0 0 0 -0.62"/></filter>`,
+      `<rect width="512" height="512" filter="url(#${i})" opacity="0.55" ${MUL}/>` + gl];
+  },
+  arrugado: (i, s) => [`<filter id="${i}" ${FULL}><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="4" seed="${s + 9}"/><feDiffuseLighting surfaceScale="5.5" lighting-color="#fff"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting><feComponentTransfer><feFuncR type="linear" slope="0.75" intercept="0.4"/><feFuncG type="linear" slope="0.75" intercept="0.4"/><feFuncB type="linear" slope="0.75" intercept="0.4"/></feComponentTransfer></filter>`,
+    `<rect width="512" height="512" filter="url(#${i})" ${MUL}/>`],
+  viejo: (i, s) => {
+    const [gd, gl] = grainFx(i + "g", s, 0.35);
+    return [gd + `<radialGradient id="${i}v" cx="50%" cy="46%" r="72%"><stop offset="55%" stop-color="#5A3A12" stop-opacity="0"/><stop offset="100%" stop-color="#5A3A12" stop-opacity="0.5"/></radialGradient>`
+      + `<filter id="${i}" ${FULL}><feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="${s + 11}"/><feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.3  0 0 0 0 0.1  4 0 0 0 -2.3"/></filter>`,
+      tint("#E8D2A2", 0.5) + `<rect width="512" height="512" filter="url(#${i})" opacity="0.35" ${MUL}/>` + `<rect width="512" height="512" fill="url(#${i}v)" ${MUL}/>` + gl];
+  },
+  periodico: (i, s) => {
+    const [gd, gl] = grainFx(i + "g", s, 0.3);
+    return [gd + `<pattern id="${i}" width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="1.75" cy="1.75" r="0.75" fill="#000"/></pattern>`,
+      tint("#E9E1CB", 0.55) + `<rect width="512" height="512" fill="url(#${i})" opacity="0.2"/>` + gl];
+  },
+  lienzo: (i, s) => [`<filter id="${i}" ${FULL}><feTurbulence type="fractalNoise" baseFrequency="0.55 0.02" numOctaves="2" seed="${s + 17}" result="a"/><feTurbulence type="fractalNoise" baseFrequency="0.02 0.55" numOctaves="2" seed="${s + 19}" result="b"/><feComposite in="a" in2="b" operator="arithmetic" k2="0.5" k3="0.5"/><feColorMatrix values="0 0 0 0 0.28  0 0 0 0 0.25  0 0 0 0 0.2  0.9 0 0 0 -0.36"/></filter>`,
+    tint("#EFE8DA", 0.5) + `<rect width="512" height="512" filter="url(#${i})"/>`],
+};
+
 // ---------- avatar renderer ----------
 // renderAvatar(state, { uid, viewBox, size, transparent, thumb }) → SVG markup string.
 // The whole drawing passes through a displacement filter (the hand-drawn wobble); with the sketch
@@ -227,22 +262,28 @@ function renderAvatar(st, opt = {}) {
 
   // ---- filters ----
   const seed = Math.abs(Math.round(+st.seed || 0)) % 997;
-  // The wobble filter is the costliest part to paint (worst on phones). Below ~1.2 units it can't be
-  // seen, so the clean stroke at its default skips it, and thumbnails never carry it.
-  const rough = opt.thumb ? 0 : stroke.rough * ((st.wobble ?? 50) / 50);
+  // Filters are the costliest part to paint (worst on phones): thumbnails skip them, except the stroke
+  // and texture pickers (opt.fx). A wobble under ~1.2 units can't be seen, so it isn't drawn.
+  const fx = !opt.thumb || !!opt.fx;
+  const rough = fx ? stroke.rough * ((st.wobble ?? 50) / 50) : 0;
   const fBox = 'filterUnits="userSpaceOnUse" x="-20" y="-20" width="552" height="552"';
   const fr = id("r"), fg = id("g"), fp = id("p");
-  if (rough > 1.2) {
-    defs.push(`<filter id="${fr}" ${fBox}><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="${fmt(rough)}" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+  // Stroke filter chain: wobble → grain (paper specks over the ink).
+  let chain = "", last = "SourceGraphic";
+  if (rough > 1.2) { chain += `<feTurbulence type="fractalNoise" baseFrequency="${stroke.freq || 0.035}" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${fmt(rough)}" xChannelSelector="R" yChannelSelector="G" result="w"/>`; last = "w"; }
+  if (fx && stroke.grain) {
+    const [k, b] = stroke.grain;
+    // paper-white specks laid only over what's drawn (atop): ink breaks up, white fills stay white
+    chain += `<feTurbulence type="fractalNoise" baseFrequency="${stroke.grainFreq || 0.8}" numOctaves="2" seed="${seed + 13}" result="gn"/><feColorMatrix in="gn" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  ${k} 0 0 0 ${b}" result="gm"/><feComposite in="gm" in2="${last}" operator="atop"/>`;
   }
-  const ghost = stroke.ghost && !opt.thumb;
+  if (chain) defs.push(`<filter id="${fr}" ${fBox} color-interpolation-filters="sRGB">${chain}</filter>`);
+  const ghost = fx && stroke.ghost;
   if (ghost) {
     defs.push(`<filter id="${fg}" ${fBox}><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="${seed + 41}"/><feDisplacementMap in="SourceGraphic" scale="${fmt(rough * 1.6 + 3)}" xChannelSelector="G" yChannelSelector="R"/></filter>`);
   }
-  const paper = st.paper && !opt.thumb;
-  if (paper) {
-    defs.push(`<filter id="${fp}" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="${seed + 7}"/><feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.17  0 0 0 0 0.12  0 0 0 0.3 -0.12"/></filter>`);
-  }
+  const texFx = fx && !opt.transparent && TEXTURE_FX[st.texture];
+  let texture = "";
+  if (texFx) { const [d, layer] = texFx(fp, seed + 7); defs.push(d); texture = layer; }
 
   // ---- frame shape ----
   const shapeD = st.shape === "circulo" ? "M256 0 C397 0 512 115 512 256 C512 397 397 512 256 512 C115 512 0 397 0 256 C0 115 115 0 256 0 Z"
@@ -252,13 +293,12 @@ function renderAvatar(st, opt = {}) {
 
   let bg = "";
   if (!opt.transparent) bg = `<rect width="512" height="512" fill="${st.bg}"/>` + pick(DECOS, st.deco).draw(c);
-  const roughAttr = rough > 1.2 ? ` filter="url(#${fr})"` : "";
+  const roughAttr = chain ? ` filter="url(#${fr})"` : "";
   const body = `<g stroke-linecap="round" stroke-linejoin="round">`
-    + (ghost ? `<g filter="url(#${fg})" opacity="0.3">${art}</g>` : "")
+    + (ghost ? `<g filter="url(#${fg})" opacity="${stroke.ghost}">${art}</g>` : "")
     + `<g${roughAttr}>${art}</g></g>`;
   const Z = Math.max(0.7, Math.min(1.4, (+st.zoom || ZOOM * 100) / 100));
   const zoomed = `<g transform="matrix(${Z} 0 0 ${Z} ${fmt(256 * (1 - Z))} ${fmt(ZOOM_Y * (1 - Z))})">${body}</g>`;
-  const texture = paper ? `<rect width="512" height="512" filter="url(#${fp})"/>` : "";
 
   const vb = opt.viewBox || "0 0 512 512";
   const size = opt.size ? ` width="${opt.size}" height="${opt.size}"` : "";

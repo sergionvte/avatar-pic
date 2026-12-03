@@ -23,12 +23,31 @@ const TONES = {
 };
 
 // ---------- drawing styles ----------
-// sw: line width · rough: displacement of the wobble · ghost: second offset pass (pencil sketch).
-// "limpio" is the house style: bold, even ink lines with only a hint of hand wobble.
+// sw: line width · rough: wobble (displacement; under 1.2 it isn't drawn) · freq: how tight the wobble is
+// · ghost: opacity of a second, differently-wobbled pass under the drawing · grain: [k, b] paper-white
+// specks over the ink (speck alpha = k·noise + b), grainFreq their size (two numbers = streaks).
+// "limpio" is the house style (bold, even, no filter).
 const STROKES = {
-  limpio: { n: ["Limpio", "Clean"], sw: 4.2, rough: 0.9, ghost: false },
-  tinta: { n: ["Tinta", "Ink"], sw: 3.4, rough: 1.8, ghost: false },
-  boceto: { n: ["Boceto", "Sketch"], sw: 2.6, rough: 3.2, ghost: true },
+  limpio: { n: ["Limpio", "Clean"], sw: 4.2, rough: 0.9 },
+  plumilla: { n: ["Plumilla", "Fine pen"], sw: 2.3, rough: 1.4, freq: 0.05 },
+  marcador: { n: ["Marcador", "Marker"], sw: 6, rough: 1.6, freq: 0.018 },
+  tinta: { n: ["Tinta", "Ink"], sw: 3.4, rough: 1.8 },
+  pincel: { n: ["Pincel seco", "Dry brush"], sw: 5, rough: 2.4, freq: 0.022, grain: [1.5, -0.72], grainFreq: "0.25 0.03" },
+  lapiz: { n: ["Lápiz", "Pencil"], sw: 2.4, rough: 1.6, grain: [1.6, -0.7], grainFreq: 0.6 },
+  crayon: { n: ["Crayón", "Crayon"], sw: 4.6, rough: 2.2, grain: [1.6, -0.55], grainFreq: 0.35 },
+  boceto: { n: ["Boceto", "Sketch"], sw: 2.6, rough: 3.2, ghost: 0.3 },
+  rapido: { n: ["Trazo rápido", "Quick sketch"], sw: 3, rough: 2.4, ghost: 0.6, freq: 0.045 },
+};
+// Paper textures over the whole picture (drawn by TEXTURE_FX in render.js; none with a transparent background).
+const TEXTURES = {
+  ninguno: { n: ["Sin textura", "None"] },
+  grano: { n: ["Grano", "Grain"] },
+  kraft: { n: ["Kraft", "Kraft"] },
+  acuarela: { n: ["Acuarela", "Watercolour"] },
+  arrugado: { n: ["Arrugado", "Crumpled"] },
+  viejo: { n: ["Papel viejo", "Old paper"] },
+  periodico: { n: ["Periódico", "Newsprint"] },
+  lienzo: { n: ["Lienzo", "Canvas"] },
 };
 const SHAPES = {
   cuadrado: { n: ["Cuadrado", "Square"] },
@@ -62,7 +81,7 @@ const DEFAULT_AVATAR = {
   glasses: "redondos", hat: "ninguno", hatTone: "negro", extra: "ninguno", earrings: "ninguno",
   shirt: "rayas", shirtTone: "blanco",
   stroke: "limpio", ink: "#1A1A1A", wobble: 50, weight: 50, shading: false,
-  shape: "redondeado", zoom: 110, bg: "#FFFFFF", deco: "ninguno", decoStrength: "suave", decoColor: "", paper: false, seed: 3,
+  shape: "redondeado", zoom: 110, bg: "#FFFFFF", deco: "ninguno", decoStrength: "suave", decoColor: "", texture: "ninguno", seed: 3,
 };
 const DESIGN_KEYS = Object.keys(DEFAULT_AVATAR);
 
@@ -76,7 +95,7 @@ const CROPS = {
   face: "86 70 340 320", hair: "56 46 400 400", hairVar: "56 46 400 400", hat: "56 46 400 290", eyes: "184 196 144 72", brows: "184 182 144 72",
   nose: "216 228 80 64", mouth: "212 272 88 64", lines: "160 160 192 192", freckles: "180 236 152 76", blush: "180 236 152 76",
   beard: "146 226 220 220", mustache: "212 262 88 64", glasses: "150 186 212 106", earrings: "96 196 320 134",
-  extra: "56 46 400 400", ears: "96 172 320 134", dimples: "180 236 152 90", shirt: "56 290 400 222", deco: "0 0 512 512",
+  stroke: "130 96 252 210", extra: "56 46 400 400", ears: "96 172 320 134", dimples: "180 236 152 90", shirt: "56 290 400 222", deco: "0 0 512 512",
 };
 
 // Groups that a lock can freeze for Surprise me / Vary, and the state keys each covers.

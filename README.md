@@ -8,7 +8,7 @@ Estilo tipo Notion (no una copia): línea negra gruesa y pareja, rasgos mínimos
 - **Pelo:** 19 peinados con variantes y su tono, 11 barbas, 9 bigotes y su tono.
 - **Accesorios:** lentes, sombreros y su tono, "algo que lo distinga" (audífonos, lápiz en la oreja, flor, palillo, arete en la nariz, cubrebocas, collar, bufanda, corbatín) y aretes.
 - **Ropa:** 15 prendas y su tono.
-- **Estilo:** trazo (limpio, tinta, boceto), color de línea, temblor, grosor, sombra en el cuello, forma (cuadrado, redondeado, círculo), **tamaño del avatar** (más o menos margen), fondo (18 colores o cualquiera) y 20 decoraciones de fondo con su color e intensidad suave, media o fuerte.
+- **Estilo:** 9 trazos (limpio, plumilla, marcador, tinta, pincel seco, lápiz, crayón, boceto, trazo rápido), 8 texturas de papel (grano, kraft, acuarela, arrugado, papel viejo, periódico, lienzo), color de línea, temblor, grosor, sombra en el cuello, forma (cuadrado, redondeado, círculo), **tamaño del avatar** (más o menos margen), fondo (18 colores o cualquiera) y 38 decoraciones de fondo en 5 grupos (formas, patrones, garabatos, divertidos, tech) con su color e intensidad suave, media o fuerte.
 - **Sorpréndeme** genera un avatar al azar; **Variar** deja las piezas y cambia tonos, mirada y proporciones. Los **candados** de cada grupo evitan que el azar toque lo que ya te gustó.
 - **Favoritos** y **Recientes** en el navegador, con exportar/importar como respaldo. Enlace para compartir un avatar.
 - Descarga **PNG** (512, 1024 o 2048 px, con fondo transparente opcional) o **SVG**.
@@ -20,7 +20,7 @@ Todo se dibuja en el navegador como SVG; no hay servidor, build ni dependencias.
 | Archivo | Qué hace |
 | --- | --- |
 | `js/parts.js` | Catálogo de piezas y su dibujo (lienzo 512 × 512) |
-| `js/render.js` | Compone el SVG por capas y aplica el filtro de trazo a mano |
+| `js/render.js` | Compone el SVG por capas, aplica el filtro del trazo (temblor, grano, fantasma) y la textura de papel |
 | `js/data.js` | Paletas, estado por defecto, recortes de miniaturas, candados |
 | `js/app.js` | Interfaz: pestañas, azar, deshacer, favoritos, exportación |
 | `js/i18n.js` | Textos en español e inglés |
