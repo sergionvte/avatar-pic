@@ -4,9 +4,10 @@ tags: [avatar-pic, pendientes]
 ---
 # Pendientes
 
-- [ ] Publicar en GitHub Pages ([[Publicar en GitHub Pages]]).
+- [x] Publicar en GitHub Pages ([[Publicar en GitHub Pages]]).
 - [ ] Probar en Safari iOS: el filtro de desplazamiento y la exportación PNG desde SVG (`img.decode()`).
-- [ ] Más piezas: piercings, chongo doble, tatuaje pequeño, gorro de lana con orejeras.
+- [x] Orejas ajustables, tamaño del avatar, ancho/largo de cara, hoyuelos y ~35 piezas nuevas.
+- [ ] Más piezas: tatuaje pequeño, gorro de lana con orejeras, chongo doble.
 - [ ] Opción de sombreado leve en la cara (rayado suave) para insinuar tono de piel, si se pide.
 - [ ] El pelo sin "parte de atrás" desaparece bajo el sombrero (queda calvo). Aceptable, pero un borde de pelo bajo el ala se vería mejor.
 - [x] Arrugas/ojeras, cicatriz, audífonos, bufanda, rastas (rediseño B/N).

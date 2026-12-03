@@ -10,11 +10,11 @@
   // "gaze" = segmented control, "traits" = proportion sliders. `when` hides a group with no effect now.
   const hasBeard = (s) => s.beard !== "ninguna" || s.mustache !== "ninguno";
   const GROUPS = [
-    { tab: "face", key: "face" },
+    { tab: "face", key: "face" }, { tab: "face", key: "ears" },
     { tab: "face", key: "eyes" }, { tab: "face", key: "gaze", kind: "gaze", when: (s) => !["felices", "dormidos"].includes(s.eyes) },
     { tab: "face", key: "brows" }, { tab: "face", key: "nose" }, { tab: "face", key: "mouth" },
     { tab: "face", key: "lines" }, { tab: "face", key: "freckles" }, { tab: "face", key: "blush" },
-    { tab: "face", key: "traits", kind: "traits" },
+    { tab: "face", key: "dimples" }, { tab: "face", key: "traits", kind: "traits" },
     { tab: "hair", key: "hair" }, { tab: "hair", key: "hairVar", kind: "hairVar", when: (s) => (pick(HAIRS, s.hair).vars || []).length > 1 },
     { tab: "hair", key: "hairTone", kind: "tone", when: (s) => s.hair !== "calvo" },
     { tab: "hair", key: "beard" }, { tab: "hair", key: "mustache" },
@@ -44,6 +44,7 @@
   };
 
   function sanitize(s) {
+    if (s.lines === "hoyuelos") { s.lines = "ninguna"; if (!s.dimples || s.dimples === "ninguno") s.dimples = "sonrisa"; } // dimples got their own group
     for (const [key, cat] of Object.entries(CATALOG)) if (!(s[key] in cat)) s[key] = DEFAULT_AVATAR[key];
     for (const key of Object.keys(COLOR_FIELDS)) if (!isHex(s[key])) s[key] = DEFAULT_AVATAR[key];
     for (const key of TONE_FIELDS) if (!(s[key] in TONES) && !(key in AUTO && s[key] === "")) s[key] = DEFAULT_AVATAR[key];
@@ -54,6 +55,7 @@
     if (!(s.stroke in STROKES)) s.stroke = DEFAULT_AVATAR.stroke;
     if (!(s.shape in SHAPES)) s.shape = DEFAULT_AVATAR.shape;
     for (const k of ["wobble", "weight"]) s[k] = Number.isFinite(+s[k]) ? Math.max(0, Math.min(100, Math.round(+s[k]))) : DEFAULT_AVATAR[k];
+    s.zoom = Number.isFinite(+s.zoom) && +s.zoom > 0 ? Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], Math.round(+s.zoom))) : DEFAULT_AVATAR.zoom;
     s.seed = Math.abs(Math.round(+s.seed || 0)) % 997;
     for (const k of ["shading", "paper"]) s[k] = s[k] !== false;
     if (!EXPORT_SIZES.includes(+s.exportSize)) s.exportSize = 1024;
@@ -108,8 +110,9 @@
       for (const tile of fs.querySelectorAll(".tile")) {
         const id = tile.dataset.id;
         // Straight head so the fixed crops frame each feature.
-        const st = Object.assign({}, state, { [key]: key === "hairVar" ? +id : id, tilt: 0 });
+        const st = Object.assign({}, state, { [key]: key === "hairVar" ? +id : id, tilt: 0, zoom: DEFAULT_AVATAR.zoom });
         if (key === "deco") st.paper = false;
+        if (key === "ears" || key === "earrings") Object.assign(st, { hair: "calvo", hat: "ninguno", extra: "ninguno" }); // long hair would hide them
         const sig = JSON.stringify(designState(st)) + vb;
         if (tile._sig === sig) continue; // unchanged: keep the drawing
         tile._sig = sig;
@@ -292,6 +295,7 @@
     segs.forEach((f) => f());
     syncSwatches(); syncLocks();
     for (const k of ["wobble", "weight"]) { $(k).value = state[k]; $(k + "Out").textContent = state[k]; paintRange($(k)); }
+    $("zoom").value = state.zoom; $("zoomOut").textContent = state.zoom + "%"; paintRange($("zoom"));
     for (const k of Object.keys(TRAITS)) { const el = $("tr-" + k); el.value = state[k]; $("tr-" + k + "Out").textContent = traitText(k); paintRange(el); }
     for (const k of ["shading", "paper", "transparent", "profile"]) $(k).checked = !!state[k];
   }
@@ -321,13 +325,15 @@
     const s = Object.assign({}, state);
     const set = (k, v) => { if (!isLocked(k)) s[k] = v; };
     set("face", rnd(ids(FACES)));
+    set("ears", wpick([["normales", 8], ["pequenas", 1.5], ["grandes", 1.2], ["salidas", 1], ["duende", 0.3]]));
     set("eyes", wpick([["abiertos", 1.5], ["puntos", 6], ["grandes", 1.2], ["entrecerrados", 1.2], ["felices", 1.2], ["relajados", 1.5], ["pestanas", 1.5], ["sorprendidos", 0.6], ["dormidos", 0.5], ["guino", 0.8], ["cansados", 1], ["brillantes", 2], ["rayitas", 1.2], ["aburridos", 1], ["desconfiado", 0.8], ["lagrima", 0.5]]));
     set("brows", wpick(ids(BROWS).map((id) => [id, id === "ninguna" ? 0.2 : id === "natural" ? 3 : id === "esceptica" ? 1.5 : 1])));
     set("nose", rnd(ids(NOSES)));
-    set("mouth", wpick([["picara", 2], ["sonrisa", 3], ["risa", 1.5], ["ladeada", 1.5], ["neutral", 1.5], ["mueca", 0.6], ["silbido", 0.6], ["sorpresa", 0.5], ["lengua", 0.7], ["triste", 0.4], ["labios", 1], ["dientes", 0.8], ["nerviosa", 0.7], ["torcida", 1.2], ["colmillo", 0.8], ["beso", 0.6], ["mordida", 0.6], ["chimuela", 0.7]]));
+    set("mouth", wpick([["picara", 2], ["sonrisa", 3], ["risa", 1.5], ["ladeada", 1.5], ["neutral", 1.5], ["mueca", 0.6], ["silbido", 0.6], ["sorpresa", 0.5], ["lengua", 0.7], ["triste", 0.4], ["labios", 1], ["dientes", 0.8], ["nerviosa", 0.7], ["torcida", 1.2], ["colmillo", 0.8], ["beso", 0.6], ["mordida", 0.6], ["chimuela", 0.7], ["sonrisota", 1.2], ["timida", 0.8], ["carcajada", 0.6], ["asco", 0.4], ["conejo", 0.6], ["puchero", 0.5]]));
     set("lines", Math.random() < 0.55 ? "ninguna" : rnd(ids(LINES).slice(1)));
     set("freckles", wpick([["ninguna", 5], ["pocas", 1.6], ["muchas", 1.2], ["lunar", 1]]));
     set("blush", wpick([["ninguno", 6], ["rayitas", 1.5], ["sombra", 1.2], ["espiral", 0.5]]));
+    set("dimples", wpick([["ninguno", 6], ["sonrisa", 1.2], ["cachetes", 0.8], ["uno", 0.6]]));
     set("hair", wpick(ids(HAIRS).map((id) => [id, id === "calvo" ? 0.5 : 1])));
     set("hairVar", Math.floor(Math.random() * (pick(HAIRS, s.hair).vars || [0]).length));
     set("beard", Math.random() < 0.55 ? "ninguna" : rnd(ids(BEARDS).slice(1)));
@@ -523,6 +529,7 @@
       state[k] = +e.target.value; $(k + "Out").textContent = state[k]; paintRange(e.target);
       quickDraw();
     });
+    $("zoom").addEventListener("input", (e) => { state.zoom = +e.target.value; $("zoomOut").textContent = state.zoom + "%"; paintRange(e.target); quickDraw(); });
     for (const k of ["shading", "paper", "transparent", "profile"]) $(k).addEventListener("change", (e) => { state[k] = e.target.checked; draw(); });
     $("redraw").addEventListener("click", () => { checkpoint(); state.seed = (state.seed + 1 + Math.floor(Math.random() * 300)) % 997; draw(); setStatus(t("redrawn"), { undo: true }); });
     $("random").addEventListener("click", randomize);

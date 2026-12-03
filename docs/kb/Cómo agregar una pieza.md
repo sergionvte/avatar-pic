@@ -10,7 +10,10 @@ tags: [avatar-pic, receta]
    miPieza: { n: ["Nombre ES", "Name EN"], draw: (c) => c.path("M…Z", c.hat) },
    ```
    - Piezas simétricas (ojos, cejas, mejillas, arrugas, aretes): usa `left` y el lado derecho sale reflejado. En arrugas, `eyes: true` hace que la pieza siga a los ojos.
-   - Extras: `body: true` si va en el cuerpo (no gira con la cabeza).
+   - Extras: `body: true` si va en el cuerpo (no gira con la cabeza). `t: "mouth"` o `t: "nose"` para que siga a la boca o a la nariz.
+   - Barbas que tapan la boca: `mouthHole: true`. Usa `c.w`, `c.chin` y `c.faceD` (ya escalados por ancho/largo de cara), nunca medidas fijas de la cara.
+   - Orejas: entrada en `EARS` con `k` (tamaño), `out` (qué tanto salen), `tip` (puntiaguda). Aretes: dibuja desde `c.lx`, `c.ly` (el lóbulo).
+   - Hoyuelos: `left` y, si van en el cachete, `cheek: true`.
    - Peinados: `front` (sobre la cara) y, si el pelo cae por detrás, `back`. Si el peinado es al ras, agrega `noSkull: true`. Si el pelo es tan voluminoso que debe asomar alrededor del sombrero (afro), agrega `bigBack: true` y su `back` no se oculta.
    - Variantes de peinado: `vars: [V("Nombre", "Name", opciones)]`. El dibujo lee `c.hv` (0, 1, 2). Opciones que aplica `render.js` sin código extra: `mirror` (al otro lado), `t` (transform del frente), `tb` (transform de la parte de atrás); `sy(base, k)` estira en vertical fijando `y = base`. Si `back` devuelve "" se dibuja el "cráneo"; `skullToo` lo dibuja siempre. Al cambiar de peinado la variante vuelve a 0, y el candado del peinado también congela la variante.
    - Pelo rizado: no apiles círculos (se ve como sellos). Usa `bumpy(puntos, alto)` para una silueta de bucles irregulares (los puntos en sentido horario) y `spiral(c, x, y, r, giro)` solo para rizos sueltos sobre la piel. El interior va sólido: las espirales blancas dentro del pelo se quitaron a pedido. `curlyFront()` ya arma un fleco rizado.

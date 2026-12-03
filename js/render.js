@@ -10,15 +10,21 @@ const isHex = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 const pick = (cat, id) => cat[id] || cat[Object.keys(cat)[0]];
 const clampTrait = (k, v) => { const [lo, hi, def] = TRAITS[k]; v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; };
 
-// The figure is drawn on a 512 grid and scaled up around (256, 500) so the head fills the frame.
-const ZOOM = 1.1;
+// The figure is drawn on a 512 grid and scaled around (256, 512), the bottom edge, so the bust always
+// sits on the bottom of the frame. ZOOM is the default (and the thumbnails'); st.zoom changes it.
+const ZOOM = 1.1, ZOOM_Y = 512;
 // A region in drawing coordinates → the same region in the zoomed frame (for thumbnail crops).
 function zoomBox(vb) {
   const [x, y, w, h] = vb.split(" ").map(Number);
-  const box = [256 + (x - 256) * ZOOM, 500 + (y - 500) * ZOOM, w * ZOOM, h * ZOOM];
+  const box = [256 + (x - 256) * ZOOM, ZOOM_Y + (y - ZOOM_Y) * ZOOM, w * ZOOM, h * ZOOM];
   box[0] = Math.max(0, Math.min(512 - box[2], box[0])); // keep the crop inside the canvas
   box[1] = Math.max(0, Math.min(512 - box[3], box[1]));
   return box.map((n) => +n.toFixed(1)).join(" ");
+}
+
+// Scale every coordinate pair of a path around (cx, cy) (face width / length traits).
+function scalePath(d, fx, fy, cx, cy) {
+  return d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${+(cx + (x - cx) * fx).toFixed(1)} ${+(cy + (y - cy) * fy).toFixed(1)}`);
 }
 
 // Glasses: ink frames (one thick line), clear or dark lenses. Each lens follows its eye (spacing,
@@ -64,6 +70,9 @@ function renderAvatar(st, opt = {}) {
   const tr = {};
   for (const k in TRAITS) tr[k] = clampTrait(k, st[k]);
   const gaze = pick(GAZES, st.gaze);
+  // Face width / length: the outline is scaled around the eye line; ears, beards and earrings follow.
+  const fsx = tr.faceW / 100, fsy = tr.faceH / 100;
+  const faceD = fsx === 1 && fsy === 1 ? face.d : scalePath(face.d, fsx, fsy, 256, 236);
 
   // Ink tones (memoised so every part shares one pattern per tone).
   const tones = {};
@@ -90,7 +99,7 @@ function renderAvatar(st, opt = {}) {
   const bandTone = hatTone === "negro" ? "blanco" : "negro";
 
   const c = {
-    ink, sw, w: face.w, chin: face.chin, faceD: face.d, shading: !!st.shading, bg: st.bg,
+    ink, sw, w: face.w * fsx, chin: 236 + (face.chin - 236) * fsy, faceD, shading: !!st.shading, bg: st.bg,
     skin: PAPER, gx: gaze.x, gy: gaze.y,
     hair: tone(hairTone), hairLine: contrast(hairTone), brow: hairTone === "blanco" ? PAPER : ink,
     beard: tone(beardTone), beardLine: contrast(beardTone),
@@ -174,13 +183,19 @@ function renderAvatar(st, opt = {}) {
   const hb = hair.back ? hwrap(hair.back(c), hv.tb) : "";
   if ((!hb || hair.skullToo) && hair.front && !hair.noSkull) headBack += masked(c.ellipse(256, 182, 104, 88, c.hair, { noStroke: true }));
   if (hb) headBack += hair.bigBack ? hb : masked(hb);
-  headBack += EARS(c);
+  const ears = pick(EARS, st.ears);
+  [c.lx, c.ly] = earLobe(c, ears);
+  headBack += drawEar(c, ears);
 
-  let head = c.path(face.d, c.skin);
+  let head = c.path(faceD, c.skin);
   head += g(cheekT, pick(FRECKLES, st.freckles).draw(c));
   head += sym(pick(BLUSHES, st.blush), cheekT);
-  head += pick(BEARDS, st.beard).draw(c);
+  const beard = pick(BEARDS, st.beard);
+  head += beard.draw(c);
+  if (beard.mouthHole) head += g(mouthT, c.path("M228 298 Q256 286 284 298 Q286 316 256 320 Q226 316 228 298 Z", c.skin, { noStroke: true }));
   head += sym(lines, lines.eyes ? eyeT : lines.left ? mouthT : cheekT);
+  const dimples = pick(DIMPLES, st.dimples);
+  head += sym(dimples, dimples.cheek ? cheekT : mouthT);
   head += g(mouthT, pick(MOUTHS, st.mouth).draw(c));
   head += g(mouthT, pick(MUSTACHES, st.mustache).draw(c));
   head += g(noseT, pick(NOSES, st.nose).draw(c));
@@ -191,7 +206,7 @@ function renderAvatar(st, opt = {}) {
   const glasses = pick(GLASSES, st.glasses);
   if (glasses.lens) head += drawGlasses(c, glasses, { gap, fy, gs: 1 + (es - 1) * 0.5 });
   if (hat.draw) head += hat.draw(c);
-  if (extra.draw && !extra.body) head += st.extra === "palillo" ? g(mouthT, extra.draw(c)) : extra.draw(c);
+  if (extra.draw && !extra.body) head += extra.t === "mouth" ? g(mouthT, extra.draw(c)) : extra.t === "nose" ? g(noseT, extra.draw(c)) : extra.draw(c);
 
   const tilt = fmt(tr.tilt);
   const turn = (m) => (tilt ? `<g transform="rotate(${tilt} 256 330)">${m}</g>` : m);
@@ -232,7 +247,8 @@ function renderAvatar(st, opt = {}) {
   const body = `<g stroke-linecap="round" stroke-linejoin="round">`
     + (ghost ? `<g filter="url(#${fg})" opacity="0.3">${art}</g>` : "")
     + `<g${roughAttr}>${art}</g></g>`;
-  const zoomed = `<g transform="matrix(${ZOOM} 0 0 ${ZOOM} ${fmt(256 * (1 - ZOOM))} ${fmt(500 * (1 - ZOOM))})">${body}</g>`;
+  const Z = Math.max(0.7, Math.min(1.4, (+st.zoom || ZOOM * 100) / 100));
+  const zoomed = `<g transform="matrix(${Z} 0 0 ${Z} ${fmt(256 * (1 - Z))} ${fmt(ZOOM_Y * (1 - Z))})">${body}</g>`;
   const texture = paper ? `<rect width="512" height="512" filter="url(#${fp})"/>` : "";
 
   const vb = opt.viewBox || "0 0 512 512";

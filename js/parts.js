@@ -57,13 +57,30 @@ const FACES = {
     d: "M256 114 C300 114 332 150 350 214 C360 250 336 300 300 326 C282 338 268 342 256 342 C244 342 230 338 212 326 C176 300 152 250 162 214 C180 150 212 114 256 114 Z" },
   pera: { n: ["Mandíbula ancha", "Wide jaw"], w: 94, chin: 340,
     d: "M256 120 C306 120 340 156 346 210 C352 262 360 300 336 324 C316 340 286 342 256 342 C226 342 196 340 176 324 C152 300 160 262 166 210 C172 156 206 120 256 120 Z" },
+  rectangular: { n: ["Rectangular", "Oblong"], w: 92, chin: 352,
+    d: "M256 106 C314 106 348 138 348 196 L346 296 C344 336 312 352 256 352 C200 352 168 336 166 296 L164 196 C164 138 198 106 256 106 Z" },
 };
 
-const EARS = (c) => {
-  const x = 256 - c.w;
-  const ear = c.path(`M${x + 3} 212 C${x - 18} 202 ${x - 25} 262 ${x + 3} 270 Z`, c.skin)
-    + c.line(`M${x - 6} 226 C${x - 12} 236 ${x - 10} 250 ${x - 2} 256 M${x - 9} 240 Q${x - 4} 238 ${x - 3} 244`, { sw: 0.6 });
+// Ears (drawn behind the face): the inner edge tucks under the face, so they stay attached whatever its
+// shape or width. k = size, out = how far they stick out, tip = pointed. earLobe → where earrings hang.
+const f1 = (n) => n.toFixed(1);
+function drawEar(c, e) {
+  const k = e.k || 1, out = e.out || 0, x = 256 - c.w, cy = 241, top = cy - 29 * k, bot = cy + 29 * k;
+  const outer = e.tip
+    ? `C${f1(x - 6 - out)} ${f1(top - 6)} ${f1(x - 18 - out)} ${f1(top - 18)} ${f1(x - 28 - out)} ${f1(top - 26)} C${f1(x - 26 - out)} ${f1(cy - 6)} ${f1(x - 24 - out)} ${f1(bot - 4)} ${f1(x + 2)} ${f1(bot)}`
+    : `C${f1(x - 18 * k - out)} ${f1(cy - 39 * k)} ${f1(x - 25 * k - out)} ${f1(cy + 21 * k)} ${f1(x + 2)} ${f1(bot)}`;
+  const ix = (n) => f1(x + n * k - out * 0.6), iy = (n) => f1(cy + n * k);
+  const ear = c.path(`M${f1(x + 24)} ${f1(top + 10)} L${f1(x + 2)} ${f1(top)} ${outer} L${f1(x + 24)} ${f1(bot - 10)} Z`, c.skin)
+    + c.line(`M${ix(-6)} ${iy(-15)} C${ix(-12)} ${iy(-5)} ${ix(-10)} ${iy(9)} ${ix(-2)} ${iy(15)} M${ix(-9)} ${iy(-1)} Q${ix(-4)} ${iy(-3)} ${ix(-3)} ${iy(3)}`, { sw: 0.6 });
   return ear + c.mirror(ear);
+}
+const earLobe = (c, e) => [256 - c.w - 9 * (e.k || 1) - (e.out || 0) * 0.45, 241 + 25 * (e.k || 1)];
+const EARS = {
+  normales: { n: ["Normales", "Regular"] },
+  pequenas: { n: ["Pequeñas", "Small"], k: 0.8 },
+  grandes: { n: ["Grandes", "Big"], k: 1.22, out: 3 },
+  salidas: { n: ["Despegadas", "Sticking out"], k: 1.05, out: 12 },
+  duende: { n: ["De duende", "Elf"], tip: true },
 };
 
 const NECK = (c) => {
@@ -123,6 +140,8 @@ const BROWS = {
   preocupadas: { n: ["Preocupadas", "Worried"], left: (c) => c.path("M197 213 L235 200 L237 207 L199 219 Z", c.brow, { sw: 0.7 }) },
   uniceja: { n: ["Uniceja", "Unibrow"], left: (c) => c.path("M196 211 C206 199 230 199 257 206 L257 213 C232 207 208 208 197 217 Z", c.brow, { sw: 0.7 }) },
   finas: { n: ["Finas", "Thin"], left: (c) => c.line("M199 211 Q216 199 234 206", { sw: 1.1 }) },
+  pobladas: { n: ["Pobladas", "Bushy"], left: (c) => c.path("M194 217 L195 207 L200 209 L202 201 L207 205 L211 198 L216 203 L221 197 L225 203 L230 199 L233 205 L238 205 L237 213 C222 208 208 210 196 220 Z", c.brow, { sw: 0.7 }) },
+  cortas: { n: ["Cortas", "Short"], left: (c) => c.path("M205 210 Q215 201 228 205 L227 212 Q216 208 206 216 Z", c.brow, { sw: 0.7 }) },
   ninguna: { n: ["Sin cejas", "None"], left: () => "" },
 };
 
@@ -136,6 +155,9 @@ const NOSES = {
   gancho: { n: ["Aguileña", "Hooked"], draw: (c) => c.line("M250 230 C258 242 272 256 270 270 C269 278 260 279 255 273") + c.line("M246 273 Q250 277 254 275", { sw: 0.7 }) },
   ancha: { n: ["Ancha", "Wide"], draw: (c) => c.line("M244 262 C235 270 240 281 250 278 M268 262 C277 270 272 281 262 278") + c.line("M250 279 Q256 283 262 279", { sw: 0.8 }) },
   puntos: { n: ["Puntitos", "Dots"], draw: (c) => c.circle(250, 268, 2.4, c.ink, { noStroke: true }) + c.circle(262, 268, 2.4, c.ink, { noStroke: true }) },
+  chata: { n: ["Chata", "Snub"], draw: (c) => c.line("M243 265 Q246 276 256 274 Q266 276 269 265") + c.line("M250 268 Q251 271 254 270 M258 270 Q261 271 262 268", { sw: 0.7 }) },
+  larga: { n: ["Larga", "Long"], draw: (c) => c.line("M257 224 L249 274 Q255 283 267 276") },
+  nudosa: { n: ["Con bulto", "Bumpy"], draw: (c) => c.line("M253 228 Q263 240 257 248 Q268 262 267 273 Q263 280 254 276") },
 };
 
 // ---------- mouth ----------
@@ -175,6 +197,21 @@ const MOUTHS = {
       + c.path("M252 299 L259 299 L259 307 L252 307 Z", c.ink, { noStroke: true }) },
   dientes: { n: ["Dientes", "Teeth"], draw: (c) =>
       c.path("M249 301 L249 310 L263 310 L263 301 Z", PAPER, { sw: 0.7 }) + c.line("M256 302 L256 310", { sw: 0.5 }) + c.line("M235 296 Q256 312 277 296") },
+  sonrisota: { n: ["Sonrisota", "Big grin"], draw: (c) =>
+      c.path("M226 292 Q256 296 286 292 Q283 328 256 329 Q229 328 226 292 Z", PAPER)
+      + c.line("M228 305 Q256 311 284 305 M241 294 L241 307 M256 295 L256 309 M271 294 L271 307", { sw: 0.6 }) },
+  timida: { n: ["Tímida", "Shy"], draw: (c) => c.line("M246 303 Q255 309 265 301") + c.line("M226 290 L230 284 M232 292 L236 286 M280 290 L284 284 M286 292 L290 286", { sw: 0.6 }) },
+  carcajada: { n: ["Carcajada", "Belly laugh"], draw: (c) =>
+      c.path("M229 290 Q256 286 283 290 Q282 330 256 332 Q230 330 229 290 Z", c.ink)
+      + c.path("M234 292 Q256 289 278 292 L276 299 Q256 297 236 299 Z", PAPER, { noStroke: true })
+      + c.path("M242 324 Q256 310 270 324 Q265 330 256 330 Q247 330 242 324 Z", PAPER, { noStroke: true }) },
+  asco: { n: ["¡Guácala!", "Yuck"], draw: (c) =>
+      c.path("M257 304 Q256 322 265 322 Q274 321 271 302 Z", PAPER) + c.line("M264 307 L264 315", { sw: 0.5 })
+      + c.line("M234 301 Q245 309 256 303 Q267 297 280 305") },
+  conejo: { n: ["Dientes de conejo", "Buck teeth"], draw: (c) =>
+      c.path("M247 300 L247 316 Q247 319 250 319 L262 319 Q265 319 265 316 L265 300 Z", PAPER, { sw: 0.7 })
+      + c.line("M256 301 L256 319", { sw: 0.5 }) + c.line("M231 296 Q256 307 281 296") },
+  puchero: { n: ["Puchero", "Pout"], draw: (c) => c.line("M241 307 Q256 297 271 307") + c.line("M248 313 Q256 316 264 313", { sw: 0.7 }) },
 };
 
 // ---------- face details ----------
@@ -199,13 +236,21 @@ const LINES = {
   ojeras: { n: ["Ojeras", "Eye bags"], eyes: true, left: (c) => c.line("M204 251 Q216 257 228 251 M207 256 Q216 260 225 256", { sw: 0.55 }) },
   patas: { n: ["Patas de gallo", "Crow's feet"], eyes: true, left: (c) => c.line("M195 234 L187 230 M195 239 L186 240 M196 244 L189 249", { sw: 0.6 }) },
   expresion: { n: ["De expresión", "Smile lines"], left: (c) => c.line("M238 276 C229 286 228 296 233 305", { sw: 0.65 }) },
-  hoyuelos: { n: ["Hoyuelos", "Dimples"], left: (c) => c.line("M227 300 Q224 305 228 309", { sw: 0.7 }) },
   frente: { n: ["Frente", "Forehead"], draw: (c) => c.line("M222 176 Q239 171 256 175 Q273 171 290 176 M230 188 Q256 183 282 188", { sw: 0.6 }) },
   cicatriz: { n: ["Cicatriz", "Scar"], draw: (c) => c.line("M286 194 L302 226", { sw: 0.9 }) + c.line("M287 203 L296 200 M290 210 L299 207 M293 217 L302 214", { sw: 0.6 }) },
   curita: { n: ["Curita", "Band-aid"], draw: (c) =>
       c.path("M188 264 L218 253 Q223 252 224 257 L226 263 Q227 268 222 270 L193 280 Q188 281 187 276 L185 270 Q184 265 188 264 Z", PAPER, { sw: 0.8 })
       + c.path("M199 262 L211 258 L214 267 L202 271 Z", c.hatch(0.6), { sw: 0.6 }) },
   barbilla: { n: ["Barbilla partida", "Cleft chin"], draw: (c) => c.line(`M256 ${c.chin - 14} Q253 ${c.chin - 8} 256 ${c.chin - 3}`, { sw: 0.7 }) },
+};
+
+// Dimples: by the mouth corners (follow the mouth) or on the cheeks (follow the cheeks).
+const dimpleSmile = (c) => c.line("M227 300 Q224 305 228 309", { sw: 0.7 });
+const DIMPLES = {
+  ninguno: { n: ["Sin hoyuelos", "None"] },
+  sonrisa: { n: ["Junto a la boca", "By the mouth"], left: dimpleSmile },
+  cachetes: { n: ["En los cachetes", "On the cheeks"], cheek: true, left: (c) => c.line("M210 283 Q205 289 210 295", { sw: 0.75 }) },
+  uno: { n: ["Solo uno", "Just one"], draw: (c) => c.mirror(dimpleSmile(c)) },
 };
 
 // ---------- hair ----------
@@ -369,12 +414,13 @@ const HAIRS = {
 };
 
 // ---------- facial hair (tone: c.beard) ----------
-// Beards are clipped to the face so their outer edge is the jaw line.
+// Beards are clipped to the face so their outer edge is the jaw line. mouthHole: a paper patch keeps
+// the mouth readable over a full beard.
 const BEARD_REGION = "M100 236 L160 236 C176 262 196 278 214 286 C226 276 244 272 256 274 C268 272 286 276 298 286 C316 278 336 262 352 236 L412 236 L412 460 L100 460 Z";
 const BEARDS = {
   ninguna: { n: ["Sin barba", "None"], draw: () => "" },
   sombra: { n: ["Sombra", "Stubble"], draw: (c) => `<g clip-path="${c.clip(c.faceD)}">${c.path(BEARD_REGION, c.dots(0.8), { noStroke: true })}</g>` },
-  corta: { n: ["Corta", "Short"], draw: (c) =>
+  corta: { n: ["Corta", "Short"], mouthHole: true, draw: (c) =>
       `<g clip-path="${c.clip(c.faceD)}">${c.path(BEARD_REGION, c.beard)}</g>`
       + c.path(`M214 ${c.chin - 16} C226 ${c.chin + 12} 286 ${c.chin + 12} 298 ${c.chin - 16} Z`, c.beard)
       + c.strands(`M190 300 q6 6 12 0 M310 300 q6 6 12 0 M244 ${c.chin - 6} q6 6 12 0 M262 ${c.chin - 2} q6 6 12 0`, c.beardLine) },
@@ -391,6 +437,25 @@ const BEARDS = {
       const side = `<g clip-path="${c.clip(c.faceD)}">${c.path("M120 204 L178 204 L176 282 L120 300 Z", c.beard)}</g>`;
       return side + c.mirror(side); // faces are symmetric, so the same clip works mirrored
     } },
+  completa: { n: ["Completa", "Full"], mouthHole: true, draw: (c) => {
+      const x0 = 256 - c.w + 12, x1 = 256 + c.w - 12;
+      // jaw region clipped to the face, then the part below the chin on top (outlined on its outer edge only)
+      const under = `M${x0} 280 C${x0 + 4} ${c.chin + 18} 228 ${c.chin + 32} 256 ${c.chin + 32} C284 ${c.chin + 32} ${x1 - 4} ${c.chin + 18} ${x1} 280`;
+      return `<g clip-path="${c.clip(c.faceD)}">${c.path("M100 214 L162 214 C178 250 198 270 216 282 C228 274 244 270 256 272 C268 270 284 274 296 282 C314 270 334 250 350 214 L412 214 L412 460 L100 460 Z", c.beard)}</g>`
+        + c.path(`${under} L256 ${c.chin - 24} Z`, c.beard, { noStroke: true }) + c.line(under)
+        + c.strands(`M196 292 q6 6 12 0 M304 292 q6 6 12 0 M236 ${c.chin + 8} q6 6 12 0 M264 ${c.chin + 12} q6 6 12 0 M220 ${c.chin - 12} q6 6 12 0`, c.beardLine);
+    } },
+  lenador: { n: ["Leñador", "Bushy"], mouthHole: true, draw: (c) => {
+      const pts = arcPoints(256, 250, c.w + 3, c.chin - 250 + 34, 178, 362, 13).reverse();
+      const inner = [[256 + c.w - 4, 236], [300, 284], [256, 274], [212, 284], [256 - c.w + 4, 236]];
+      return `<g>${c.path(bumpy(pts.concat(inner.slice(1, 4).reverse()), 9, 5), c.beard)}</g>`
+        + c.strands(`M214 ${c.chin - 2} q6 6 12 0 M250 ${c.chin + 14} q6 6 12 0 M286 ${c.chin - 2} q6 6 12 0 M190 300 q6 6 12 0 M310 300 q6 6 12 0`, c.beardLine);
+    } },
+  chinstrap: { n: ["Contorno", "Chinstrap"], draw: (c) =>
+      `<g clip-path="${c.clip("M0 246 L512 246 L512 512 L0 512 Z")}"><g clip-path="${c.clip(c.faceD)}">${c.tube(c.faceD, 18, c.beard)}</g></g>` },
+  chivoLargo: { n: ["Chivo largo", "Long goatee"], draw: (c) =>
+      c.path(`M240 318 C236 ${c.chin + 12} 246 ${c.chin + 46} 256 ${c.chin + 58} C266 ${c.chin + 46} 276 ${c.chin + 12} 272 318 C264 324 248 324 240 318 Z`, c.beard)
+      + c.strands(`M256 ${c.chin} L256 ${c.chin + 40}`, c.beardLine) },
 };
 const MUSTACHES = {
   ninguno: { n: ["Sin bigote", "None"], draw: () => "" },
@@ -399,6 +464,9 @@ const MUSTACHES = {
   herradura: { n: ["Herradura", "Horseshoe"], draw: (c) => c.path("M256 283 C240 279 224 283 221 292 L221 326 L230 326 L232 297 C240 292 250 292 256 291 C262 292 272 292 280 297 L282 326 L291 326 L291 292 C288 283 272 279 256 283 Z", c.beard) },
   lapiz: { n: ["Lápiz", "Pencil"], draw: (c) => c.path("M234 290 Q256 283 278 290 L278 293 Q256 288 234 293 Z", c.beard, { sw: 0.6 }) },
   morsa: { n: ["Morsa", "Walrus"], draw: (c) => c.path("M256 279 C236 275 219 282 217 301 C221 309 229 304 233 309 C237 302 245 307 250 302 C254 307 258 307 262 302 C267 307 275 302 279 309 C283 304 291 309 295 301 C293 282 276 275 256 279 Z", c.beard) },
+  cepillo: { n: ["Cepillo", "Toothbrush"], draw: (c) => c.path("M241 280 L271 280 L273 292 L239 292 Z", c.beard) },
+  chevron: { n: ["Grueso", "Chevron"], draw: (c) => c.path("M256 280 C240 276 222 280 217 297 L225 300 C234 292 246 291 256 292 C266 291 278 292 287 300 L295 297 C290 280 272 276 256 280 Z", c.beard) },
+  puntas: { n: ["Puntas arriba", "Curled up"], draw: (c) => c.path("M256 286 C244 281 232 285 224 290 C214 295 207 289 207 278 C202 292 212 301 226 297 C238 294 248 292 256 292 C264 292 274 294 286 297 C300 301 310 292 305 278 C305 289 298 295 288 290 C280 285 268 281 256 286 Z", c.beard) },
 };
 
 // ---------- glasses (ink frames; h = half the bridge gap, used to stretch it with eye spacing) ----------
@@ -463,6 +531,17 @@ const HATS = {
       + c.path("M300 140 C316 112 350 118 346 140 C350 162 316 168 300 140 Z", c.hat)
       + c.path("M300 140 C286 112 252 118 256 140 C252 162 286 168 300 140 Z", c.hat)
       + c.circle(300, 140, 8, c.hatBand) },
+  paliacate: { n: ["Paliacate", "Bandana"], mask: [140, 372, 158], draw: (c) =>
+      c.path("M352 160 L392 146 L386 172 Z M354 166 L384 190 L366 198 Z", c.hat)
+      + c.path("M150 176 C142 100 196 66 256 66 C316 66 370 100 362 176 C320 156 192 156 150 176 Z", c.hat)
+      + c.line("M156 160 C200 146 312 146 356 160", { sw: 0.6, color: c.hatLine })
+      + [[206, 100], [256, 88], [306, 100], [186, 132], [232, 124], [280, 124], [326, 132]].map(([x, y]) => c.circle(x, y, 4.5, "none", { sw: 0.6, color: c.hatLine })).join("") },
+  gorraReves: { n: ["Gorra al revés", "Backwards cap"], mask: [140, 372, 168], draw: (c) =>
+      c.path("M196 66 C220 26 292 26 316 66 C296 58 216 58 196 66 Z", c.hat)
+      + c.path("M152 168 C150 90 198 54 256 54 C314 54 362 90 360 168 Z", c.hat)
+      + c.line("M206 62 C192 98 188 136 190 166 M306 62 C320 98 324 136 322 166", { sw: 0.7, color: c.hatLine })
+      + c.path("M226 168 C226 142 286 142 286 168 Z", c.hair, { sw: 0.8 })
+      + c.line("M222 150 L290 150", { sw: 1.8, color: c.hatLine }) },
 };
 
 // ---------- extras: things that tell something about the person ----------
@@ -481,7 +560,13 @@ const EXTRAS = {
       for (const [x, y] of arcPoints(178, 140, 13, 13, 90, 450, 6).slice(0, 5)) m += c.circle(x, y, 9, PAPER, { sw: 0.8 });
       return m + c.circle(178, 140, 5, c.ink, { noStroke: true }) + c.path("M190 152 Q200 150 204 160 Q194 162 190 152 Z", c.hatch(0.6), { sw: 0.6 });
     } },
-  palillo: { n: ["Palillo", "Toothpick"], draw: (c) => c.line("M268 302 L300 314", { sw: 1.1 }) },
+  palillo: { n: ["Palillo", "Toothpick"], t: "mouth", draw: (c) => c.line("M268 302 L300 314", { sw: 1.1 }) },
+  piercing: { n: ["Arete en la nariz", "Nose ring"], t: "nose", draw: (c) => c.line("M264 272 C272 272 274 284 265 285 C259 286 258 280 261 277", { sw: 0.9 }) },
+  cubrebocas: { n: ["Cubrebocas", "Face mask"], draw: (c) => {
+      const x = 256 - c.w + 4, loop = c.line(`M196 268 C${x - 6} 262 ${x - 6} 236 ${x} 228 M198 304 C${x} 300 ${x - 10} 272 ${x - 2} 262`, { sw: 0.7 });
+      return loop + c.mirror(loop) + c.path("M194 266 C226 254 286 254 318 266 L316 306 C300 336 212 336 196 306 Z", PAPER)
+        + c.line("M200 282 Q256 270 312 282 M202 298 Q256 288 310 298", { sw: 0.6 });
+    } },
   collar: { n: ["Collar", "Necklace"], body: true, draw: (c) =>
       c.line("M212 378 C228 414 284 414 300 378", { sw: 0.7, color: c.shirtLine }) + c.path("M256 404 L263 414 L256 424 L249 414 Z", PAPER, { sw: 0.7 }) },
   bufanda: { n: ["Bufanda", "Scarf"], body: true, draw: (c) =>
@@ -495,10 +580,14 @@ const EXTRAS = {
 // ---------- earrings ----------
 const EARRINGS = {
   ninguno: { n: ["Sin aretes", "None"] },
-  broquel: { n: ["Broquel", "Stud"], left: (c) => c.circle(256 - c.w - 9, 266, 3.5, c.ink, { noStroke: true }) },
-  aro: { n: ["Aro", "Hoop"], left: (c) => c.line(`M${256 - c.w - 9} 266 C${256 - c.w - 24} 268 ${256 - c.w - 22} 292 ${256 - c.w - 8} 290 C${256 - c.w + 4} 288 ${256 - c.w + 2} 268 ${256 - c.w - 9} 266`, { sw: 0.9 }) },
-  gota: { n: ["Gota", "Drop"], left: (c) => c.line(`M${256 - c.w - 9} 266 L${256 - c.w - 9} 278`, { sw: 0.7 })
-      + c.path(`M${256 - c.w - 9} 278 C${256 - c.w - 17} 288 ${256 - c.w - 15} 298 ${256 - c.w - 9} 298 C${256 - c.w - 3} 298 ${256 - c.w - 1} 288 ${256 - c.w - 9} 278 Z`, PAPER, { sw: 0.7 }) },
+  broquel: { n: ["Broquel", "Stud"], left: (c) => c.circle(c.lx, c.ly, 3.5, c.ink, { noStroke: true }) },
+  aro: { n: ["Aro", "Hoop"], left: (c) => { const x = c.lx, y = c.ly;
+      return c.line(`M${f1(x)} ${f1(y)} C${f1(x - 15)} ${f1(y + 2)} ${f1(x - 13)} ${f1(y + 26)} ${f1(x + 1)} ${f1(y + 24)} C${f1(x + 13)} ${f1(y + 22)} ${f1(x + 11)} ${f1(y + 2)} ${f1(x)} ${f1(y)}`, { sw: 0.9 }); } },
+  gota: { n: ["Gota", "Drop"], left: (c) => { const x = c.lx, y = c.ly;
+      return c.line(`M${f1(x)} ${f1(y)} L${f1(x)} ${f1(y + 12)}`, { sw: 0.7 })
+        + c.path(`M${f1(x)} ${f1(y + 12)} C${f1(x - 8)} ${f1(y + 22)} ${f1(x - 6)} ${f1(y + 32)} ${f1(x)} ${f1(y + 32)} C${f1(x + 6)} ${f1(y + 32)} ${f1(x + 8)} ${f1(y + 22)} ${f1(x)} ${f1(y + 12)} Z`, PAPER, { sw: 0.7 }); } },
+  argollas: { n: ["Argollas", "Big hoops"], left: (c) => c.circle(c.lx - 3, c.ly + 19, 18, "none", { sw: 1 }) },
+  doble: { n: ["Doble", "Double"], left: (c) => c.circle(c.lx, c.ly, 3.2, c.ink, { noStroke: true }) + c.circle(c.lx - 4, c.ly - 13, 2.8, c.ink, { noStroke: true }) },
 };
 
 // ---------- clothes (tone: c.shirt; inner lines in c.shirtLine) ----------
@@ -555,6 +644,45 @@ const SHIRTS = {
       + c.path("M184 388 L204 382 L214 452 L194 452 Z", c.shirt) + c.path("M328 388 L308 382 L298 452 L318 452 Z", c.shirt)
       + c.circle(204, 446, 4, PAPER, { sw: 0.5 }) + c.circle(308, 446, 4, PAPER, { sw: 0.5 })
       + c.path("M226 470 L286 470 L286 500 L226 500 Z", c.shirt, { sw: 0.7 }) },
+  polo: { n: ["Polo", "Polo"], draw: (c) =>
+      c.path(BODY_CREW, c.shirt) + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine })
+      + c.line("M256 392 L256 440 M248 392 L248 440 L264 440 L264 392", { sw: 0.7, color: c.shirtLine })
+      + c.circle(256, 408, 2.6, PAPER, { sw: 0.5 }) + c.circle(256, 426, 2.6, PAPER, { sw: 0.5 })
+      + c.path("M202 366 L256 394 L232 412 L192 380 Z", c.shirt, { sw: 0.9, color: c.shirtLine }) + c.path("M310 366 L256 394 L280 412 L320 380 Z", c.shirt, { sw: 0.9, color: c.shirtLine }) },
+  chamarra: { n: ["Chamarra", "Zip jacket"], draw: (c) => {
+      let teeth = "";
+      for (let y = 412; y < 512; y += 9) teeth += `M252 ${y} L260 ${y} `;
+      return c.path(BODY_CREW, c.shirt) + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine })
+        + c.path("M198 366 C220 392 292 392 314 366 L320 384 C298 414 214 414 192 384 Z", c.shirt, { sw: 0.8 })
+        + c.line(`M256 404 L256 512 ${teeth}`, { sw: 0.7, color: c.shirtLine })
+        + c.path("M252 404 L260 404 L261 420 L251 420 Z", PAPER, { sw: 0.5 })
+        + c.line("M176 512 L184 470 L224 470 M336 512 L328 470 L288 470", { sw: 0.7, color: c.shirtLine });
+    } },
+  blusa: { n: ["Blusa", "Blouse"], draw: (c) => {
+      const collar = c.path("M256 398 C244 418 206 418 198 382 C214 384 238 392 256 398 Z", PAPER, { sw: 0.9 });
+      return c.path(BODY_CREW, c.shirt) + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine })
+        + collar + c.mirror(collar) + c.circle(256, 430, 3, PAPER, { sw: 0.5 }) + c.circle(256, 460, 3, PAPER, { sw: 0.5 });
+    } },
+  hawaiana: { n: ["Hawaiana", "Hawaiian"], draw: (c) => {
+      let fl = "";
+      for (const [x, y] of [[140, 452], [196, 412], [210, 486], [300, 420], [330, 480], [372, 440], [258, 500], [120, 500], [396, 506]]) {
+        for (const [px, py] of arcPoints(x, y, 7, 7, 90, 450, 6).slice(0, 5)) fl += `<circle cx="${f1(px)}" cy="${f1(py)}" r="5.5" fill="${c.shirtLine}"/>`;
+        fl += `<circle cx="${x}" cy="${y}" r="3" fill="${c.shirt}"/>`;
+      }
+      return c.path(BODY_V, c.shirt) + `<g clip-path="${c.clip(BODY_V)}">${fl}</g>` + c.path(BODY_V, "none")
+        + c.path("M204 362 L256 420 L224 432 L190 382 Z", c.shirt, { sw: 0.9 }) + c.path("M308 362 L256 420 L288 432 L322 382 Z", c.shirt, { sw: 0.9 })
+        + c.line("M256 424 L256 512", { sw: 0.8 });
+    } },
+  sinMangas: { n: ["Sin mangas", "Tank top"], draw: (c) =>
+      c.path(BODY_CREW, c.skin) + c.line("M146 512 C142 470 146 446 158 430 M366 512 C370 470 366 446 354 430", { sw: 0.6 })
+      + c.path("M160 512 C162 456 172 420 196 392 L206 374 C222 412 290 412 306 374 L316 392 C340 420 350 456 352 512 Z", c.shirt) },
+  chaleco: { n: ["Chaleco", "Vest"], draw: (c) =>
+      c.path(BODY_V, PAPER) + c.line(SLEEVES, { sw: 0.7 })
+      + c.path("M204 362 L256 420 L224 432 L190 382 Z", PAPER, { sw: 0.9 }) + c.path("M308 362 L256 420 L288 432 L322 382 Z", PAPER, { sw: 0.9 })
+      + c.path("M166 512 C164 462 170 420 198 388 L256 468 L314 388 C342 420 348 462 346 512 Z", c.shirt)
+      + c.line("M256 468 L256 512", { sw: 0.8, color: c.shirtLine })
+      + c.circle(266, 482, 3, PAPER, { sw: 0.5 }) + c.circle(266, 502, 3, PAPER, { sw: 0.5 })
+      + c.line("M196 450 L222 446 M316 450 L290 446", { sw: 0.8, color: c.shirtLine }) },
 };
 
 // ---------- background decoration (colour: c.bg) ----------
@@ -592,7 +720,8 @@ const DECOS = {
 
 // Groups as shown in the UI: state key → catalogue.
 const CATALOG = {
-  face: FACES, eyes: EYES, brows: BROWS, nose: NOSES, mouth: MOUTHS, lines: LINES, freckles: FRECKLES, blush: BLUSHES,
+  face: FACES, ears: EARS, eyes: EYES, brows: BROWS, nose: NOSES, mouth: MOUTHS, lines: LINES, freckles: FRECKLES, blush: BLUSHES,
+  dimples: DIMPLES,
   hair: HAIRS, beard: BEARDS, mustache: MUSTACHES, glasses: GLASSES, hat: HATS, extra: EXTRAS, earrings: EARRINGS,
   shirt: SHIRTS, deco: DECOS,
 };

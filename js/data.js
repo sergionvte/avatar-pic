@@ -36,20 +36,23 @@ const GAZES = {
 const TRAITS = {
   tilt: [-8, 8, 0, 5], eyeGap: [-10, 12, 0, 6], eyeSize: [80, 130, 100, 14],
   featY: [-10, 10, 0, 6], noseSize: [80, 140, 100, 18], mouthW: [80, 130, 100, 14],
+  faceW: [90, 110, 100, 5], faceH: [94, 108, 100, 4],
 };
+// Avatar size in the frame (%): smaller leaves more margin around the bust.
+const ZOOM_RANGE = [70, 130];
 const EXPORT_SIZES = [512, 1024, 2048];
 
 // ---------- design state ----------
 // Everything that defines an avatar (shared by favourites, recents and links).
 const DEFAULT_AVATAR = {
-  face: "ovalada", eyes: "puntos", gaze: "derecha", brows: "esceptica", nose: "recta", mouth: "picara",
-  lines: "ninguna", freckles: "pocas", blush: "ninguno",
-  tilt: 3, eyeGap: 2, eyeSize: 100, featY: 0, noseSize: 108, mouthW: 100,
+  face: "ovalada", ears: "normales", eyes: "puntos", gaze: "derecha", brows: "esceptica", nose: "recta", mouth: "picara",
+  lines: "ninguna", freckles: "pocas", blush: "ninguno", dimples: "ninguno",
+  tilt: 3, eyeGap: 2, eyeSize: 100, featY: 0, noseSize: 108, mouthW: 100, faceW: 100, faceH: 100,
   hair: "despeinado", hairVar: 0, hairTone: "negro", beard: "ninguna", mustache: "ninguno", beardTone: "",
   glasses: "redondos", hat: "ninguno", hatTone: "negro", extra: "ninguno", earrings: "ninguno",
   shirt: "rayas", shirtTone: "blanco",
   stroke: "limpio", ink: "#1A1A1A", wobble: 50, weight: 50, shading: false,
-  shape: "redondeado", bg: "#FFFFFF", deco: "ninguno", paper: false, seed: 3,
+  shape: "redondeado", zoom: 110, bg: "#FFFFFF", deco: "ninguno", paper: false, seed: 3,
 };
 const DESIGN_KEYS = Object.keys(DEFAULT_AVATAR);
 
@@ -62,14 +65,14 @@ const TONE_FIELDS = ["hairTone", "beardTone", "hatTone", "shirtTone"];
 const CROPS = {
   face: "86 70 340 320", hair: "56 46 400 400", hairVar: "56 46 400 400", hat: "56 46 400 290", eyes: "184 196 144 72", brows: "184 182 144 72",
   nose: "216 228 80 64", mouth: "212 272 88 64", lines: "160 160 192 192", freckles: "180 236 152 76", blush: "180 236 152 76",
-  beard: "146 226 220 220", mustache: "212 262 88 64", glasses: "150 186 212 106", earrings: "116 196 280 120",
-  extra: "56 46 400 400", shirt: "56 290 400 222", deco: "0 0 512 512",
+  beard: "146 226 220 220", mustache: "212 262 88 64", glasses: "150 186 212 106", earrings: "96 196 320 134",
+  extra: "56 46 400 400", ears: "96 172 320 134", dimples: "180 236 152 90", shirt: "56 290 400 222", deco: "0 0 512 512",
 };
 
 // Groups that a lock can freeze for Surprise me / Vary, and the state keys each covers.
 const LOCKS = {
-  face: ["face"], eyes: ["eyes"], gaze: ["gaze"], brows: ["brows"], nose: ["nose"], mouth: ["mouth"], lines: ["lines"],
-  freckles: ["freckles"], blush: ["blush"], traits: Object.keys(TRAITS),
+  face: ["face"], ears: ["ears"], eyes: ["eyes"], gaze: ["gaze"], brows: ["brows"], nose: ["nose"], mouth: ["mouth"], lines: ["lines"],
+  freckles: ["freckles"], blush: ["blush"], dimples: ["dimples"], traits: Object.keys(TRAITS),
   hair: ["hair", "hairVar"], hairTone: ["hairTone"], beard: ["beard"], mustache: ["mustache"], beardTone: ["beardTone"],
   glasses: ["glasses"], hat: ["hat"], hatTone: ["hatTone"], extra: ["extra"], earrings: ["earrings"],
   shirt: ["shirt"], shirtTone: ["shirtTone"], bg: ["bg", "deco"],
