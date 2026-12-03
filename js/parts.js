@@ -83,8 +83,11 @@ const EARS = {
   duende: { n: ["De duende", "Elf"], tip: true },
 };
 
-const NECK = (c) => {
-  let m = c.path("M230 290 L230 356 C228 368 214 372 194 374 L256 452 L318 374 C298 372 284 368 282 356 L282 290 Z", c.skin);
+// The neck flares out and ends exactly where the shirt's neckline meets the shoulders (`neck` on the
+// shirt, default the crew neck's), so no corner of it pokes out past the shoulder line.
+const NECK = (c, shirt = {}) => {
+  const [l, r] = shirt.neck || [[200, 372], [312, 372]];
+  let m = c.path(`M230 290 L230 356 C228 366 ${l[0] + 14} ${l[1] - 2} ${l[0]} ${l[1]} L256 452 L${r[0]} ${r[1]} C${r[0] - 14} ${r[1] - 2} 284 366 282 356 L282 290 Z`, c.skin);
   if (c.shading) m += c.path("M230 316 C244 350 268 350 282 316 L282 346 C268 360 244 360 230 346 Z", c.hatch(), { noStroke: true });
   return m;
 };
@@ -614,7 +617,7 @@ const SHIRTS = {
   cuelloV: { n: ["Cuello V", "V-neck"], draw: (c) =>
       c.path(body("L256 432 L312 372"), c.shirt)
       + c.path("M200 372 L256 432 L312 372 L318 379 L256 444 L194 379 Z", c.shirt, { sw: 0.8 }) + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine }) },
-  sudadera: { n: ["Sudadera", "Hoodie"],
+  sudadera: { n: ["Sudadera", "Hoodie"], neck: [[196, 376], [316, 376]],
     back: (c) => c.path("M172 396 C166 364 206 340 256 340 C306 340 346 364 340 396 Z", c.shirt)
       + c.line("M188 386 C190 366 220 354 238 354 M324 386 C322 366 292 354 274 354", { sw: 0.6, color: c.shirtLine }),
     draw: (c) => c.path(body("C214 404 298 404 316 376", [196, 376], [316, 376]), c.shirt)
@@ -635,7 +638,7 @@ const SHIRTS = {
       return c.path(BODY_V, c.shirt) + `<g clip-path="${c.clip(BODY_V)}">${c.line(g, { sw: 1.4, color: c.shirtStripe, opacity: 0.8 })}</g>` + c.path(BODY_V, "none")
         + c.path("M204 362 L256 420 L224 432 L190 382 Z", PAPER, { sw: 0.9 }) + c.path("M308 362 L256 420 L288 432 L322 382 Z", PAPER, { sw: 0.9 });
     } },
-  cuelloAlto: { n: ["Cuello alto", "Turtleneck"], draw: (c) =>
+  cuelloAlto: { n: ["Cuello alto", "Turtleneck"], neck: [[222, 372], [290, 372]], draw: (c) =>
       c.path(body("C230 384 282 384 312 374", [200, 374], [312, 374]), c.shirt)
       + c.path("M226 334 C242 340 270 340 286 334 L296 382 C278 394 234 394 216 382 Z", c.shirt)
       + c.line("M222 356 C242 364 270 364 290 356", { sw: 0.7, color: c.shirtLine })
