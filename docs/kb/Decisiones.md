@@ -25,4 +25,5 @@ tags: [avatar-pic, adr]
 | 2026-12-03 | Orejas con borde interior escondido bajo la cara | Con forma de cara y ancho variables, una oreja pegada a un punto fijo dejaba huecos. |
 | 2026-12-03 | Patrones de fondo en el mismo tono del fondo, con intensidad elegible | Mantiene el estilo B/N: el avatar es lo que contrasta y el fondo acompaña. "Fuerte" existe para quien quiera más presencia. |
 | 2026-12-03 | Patillas de pelo bajo sombreros anchos | Antes el pelo corto desaparecía y el avatar se veía calvo con sombrero. |
+| 2026-12-03 | Torso con hombros caídos, común a todas las prendas (`body()`) | El torso anterior era un domo de lados rectos ("campana") y cada prenda copiaba su propia silueta. También se rehicieron la capucha (se veía como burbujas), el cuello alto (parecía tubo), la chamarra (el cierre parecía escalera) y la de tirantes (sus líneas parecían cárdigan). |
 | 2026-12-03 | Nombre "Avatar-pic" (antes "Boceto", nombre de trabajo) | Coincide con el repo. Claves de localStorage `avatar-pic-*`. |
