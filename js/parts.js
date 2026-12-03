@@ -85,9 +85,9 @@ const EARS = {
 
 // The neck flares out and ends exactly where the shirt's neckline meets the shoulders (`neck` on the
 // shirt, default the crew neck's), so no corner of it pokes out past the shoulder line.
-// Clothes (and extras worn on the body) are drawn BODY_DY lower than their coordinates: a longer neck,
-// so the shoulders don't sit right under the chin.
-const BODY_DY = 22;
+// Clothes (and extras worn on the body) are drawn BODY_DY lower than their coordinates (negative = higher):
+// it sets the neck length. Clothes run past the bottom edge (to 540) so moving them up leaves no gap.
+const BODY_DY = -16;
 const NECK = (c, shirt = {}) => {
   const [l, r] = (shirt.neck || [[200, 372], [312, 372]]).map(([x, y]) => [x, y + BODY_DY]);
   let m = c.path(`M230 290 L230 ${356 + BODY_DY} C228 ${366 + BODY_DY} ${l[0] + 14} ${l[1] - 2} ${l[0]} ${l[1]} L256 ${452 + BODY_DY} L${r[0]} ${r[1]} C${r[0] - 14} ${r[1] - 2} 284 ${366 + BODY_DY} 282 ${356 + BODY_DY} L282 290 Z`, c.skin);
@@ -603,17 +603,17 @@ const EARRINGS = {
 // Torso: sloping shoulders (neck → trapezius → round shoulder → arm). `mid` is the neckline from
 // l to r; l / r are where it meets the shoulders.
 const body = (mid = "C220 396 292 396 312 372", l = [200, 372], r = [312, 372]) =>
-  `M84 512 C86 452 106 418 150 402 C174 393 ${l[0] - 10} ${l[1] + 12} ${l[0]} ${l[1]} ${mid} C${r[0] + 10} ${r[1] + 12} 338 393 362 402 C406 418 426 452 428 512 Z`;
+  `M84 540 L84 512 C86 452 106 418 150 402 C174 393 ${l[0] - 10} ${l[1] + 12} ${l[0]} ${l[1]} ${mid} C${r[0] + 10} ${r[1] + 12} 338 393 362 402 C406 418 426 452 428 512 L428 540 Z`;
 const BODY_CREW = body();
 const BODY_V = body("L256 422 L312 372");
-const SLEEVES = "M152 512 C148 478 150 450 162 428 M360 512 C364 478 362 450 350 428";
+const SLEEVES = "M152 540 C148 478 150 450 162 428 M360 540 C364 478 362 450 350 428";
 const CREW_RIB = "M200 372 C220 396 292 396 312 372 L317 379 C294 409 218 409 195 379 Z";
 const SHIRTS = {
   camiseta: { n: ["Camiseta", "T-shirt"], draw: (c) =>
       c.path(BODY_CREW, c.shirt) + c.path(CREW_RIB, c.shirt, { sw: 0.8 }) + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine }) },
   rayas: { n: ["Rayas", "Stripes"], draw: (c) => {
       let s = "";
-      for (let y = 410; y < 520; y += 22) s += `M80 ${y} C200 ${y + 4} 312 ${y + 4} 432 ${y} `;
+      for (let y = 410; y < 548; y += 22) s += `M80 ${y} C200 ${y + 4} 312 ${y + 4} 432 ${y} `;
       return c.path(BODY_CREW, c.shirt) + `<g clip-path="${c.clip(BODY_CREW)}">${c.line(s, { sw: 2.6, color: c.shirtStripe })}</g>`
         + c.path(BODY_CREW, "none") + c.path(CREW_RIB, c.shirt, { sw: 0.8 });
     } },
@@ -628,16 +628,16 @@ const SHIRTS = {
       + c.line("M236 408 L232 458 M276 408 L280 458", { sw: 0.9, color: c.shirtLine })
       + c.circle(232, 461, 3.5, PAPER, { sw: 0.5 }) + c.circle(280, 461, 3.5, PAPER, { sw: 0.5 })
       + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine })
-      + c.line("M184 512 C188 488 196 474 214 470 L298 470 C316 474 324 488 328 512", { sw: 0.8, color: c.shirtLine }) },
+      + c.line("M184 540 C188 488 196 474 214 470 L298 470 C316 474 324 488 328 540", { sw: 0.8, color: c.shirtLine }) },
   camisa: { n: ["Camisa", "Shirt"], draw: (c) =>
       c.path(BODY_V, c.shirt)
       + c.path("M204 362 L256 420 L224 432 L190 382 Z", PAPER, { sw: 0.9 }) + c.path("M308 362 L256 420 L288 432 L322 382 Z", PAPER, { sw: 0.9 })
-      + c.line("M256 424 L256 512", { sw: 0.8, color: c.shirtLine })
+      + c.line("M256 424 L256 540", { sw: 0.8, color: c.shirtLine })
       + c.circle(264, 450, 3, PAPER, { sw: 0.5 }) + c.circle(264, 480, 3, PAPER, { sw: 0.5 }) + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine }) },
   cuadros: { n: ["Cuadros", "Plaid"], draw: (c) => {
       let g = "";
-      for (let k = 60; k < 460; k += 26) g += `M${k} 330 L${k} 520 `;
-      for (let k = 392; k < 520; k += 26) g += `M60 ${k} L460 ${k} `;
+      for (let k = 60; k < 460; k += 26) g += `M${k} 330 L${k} 548 `;
+      for (let k = 392; k < 548; k += 26) g += `M60 ${k} L460 ${k} `;
       return c.path(BODY_V, c.shirt) + `<g clip-path="${c.clip(BODY_V)}">${c.line(g, { sw: 1.4, color: c.shirtStripe, opacity: 0.8 })}</g>` + c.path(BODY_V, "none")
         + c.path("M204 362 L256 420 L224 432 L190 382 Z", PAPER, { sw: 0.9 }) + c.path("M308 362 L256 420 L288 432 L322 382 Z", PAPER, { sw: 0.9 });
     } },
@@ -655,7 +655,7 @@ const SHIRTS = {
       + c.circle(256, 496, 4, PAPER, { sw: 0.5 }) + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine }) },
   tirantes: { n: ["Overol", "Overalls"], draw: (c) =>
       c.path(BODY_CREW, PAPER) + c.path(CREW_RIB, PAPER, { sw: 0.8 })
-      + c.path("M176 512 L180 450 L332 450 L336 512 Z", c.shirt)
+      + c.path("M176 540 L180 450 L332 450 L336 540 Z", c.shirt)
       + c.path("M184 388 L204 382 L214 452 L194 452 Z", c.shirt) + c.path("M328 388 L308 382 L298 452 L318 452 Z", c.shirt)
       + c.circle(204, 446, 4, PAPER, { sw: 0.5 }) + c.circle(308, 446, 4, PAPER, { sw: 0.5 })
       + c.path("M226 470 L286 470 L286 500 L226 500 Z", c.shirt, { sw: 0.7 }) },
@@ -668,7 +668,7 @@ const SHIRTS = {
       const flap = c.path("M200 370 L218 350 L256 408 L252 420 L190 386 Z", c.shirt, { sw: 0.9, color: c.shirtLine });
       return c.path(body("L256 408 L312 372"), c.shirt) + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine })
         + flap + c.mirror(flap)
-        + c.line("M256 418 L256 512", { sw: 1.1, color: c.shirtLine })
+        + c.line("M256 418 L256 540", { sw: 1.1, color: c.shirtLine })
         + c.path("M252 424 L260 424 L260 442 Q256 446 252 442 Z", PAPER, { sw: 0.5 })
         + c.line("M186 486 L218 462 M326 486 L294 462", { sw: 0.8, color: c.shirtLine });
     } },
@@ -685,16 +685,16 @@ const SHIRTS = {
       }
       return c.path(BODY_V, c.shirt) + `<g clip-path="${c.clip(BODY_V)}">${fl}</g>` + c.path(BODY_V, "none")
         + c.path("M204 362 L256 420 L224 432 L190 382 Z", c.shirt, { sw: 0.9 }) + c.path("M308 362 L256 420 L288 432 L322 382 Z", c.shirt, { sw: 0.9 })
-        + c.line("M256 424 L256 512", { sw: 0.8 });
+        + c.line("M256 424 L256 540", { sw: 0.8 });
     } },
   sinMangas: { n: ["Sin mangas", "Tank top"], draw: (c) =>
-      c.path(BODY_CREW, c.skin) + c.line("M150 512 C148 490 150 474 156 462 M362 512 C364 490 362 474 356 462", { sw: 0.6 })
-      + c.path("M160 512 C162 456 172 420 196 392 L206 374 C222 412 290 412 306 374 L316 392 C340 420 350 456 352 512 Z", c.shirt) },
+      c.path(BODY_CREW, c.skin) + c.line("M150 540 C148 490 150 474 156 462 M362 540 C364 490 362 474 356 462", { sw: 0.6 })
+      + c.path("M160 540 C162 456 172 420 196 392 L206 374 C222 412 290 412 306 374 L316 392 C340 420 350 456 352 540 Z", c.shirt) },
   chaleco: { n: ["Chaleco", "Vest"], draw: (c) =>
       c.path(BODY_V, PAPER) + c.line(SLEEVES, { sw: 0.7 })
       + c.path("M204 362 L256 420 L224 432 L190 382 Z", PAPER, { sw: 0.9 }) + c.path("M308 362 L256 420 L288 432 L322 382 Z", PAPER, { sw: 0.9 })
-      + c.path("M166 512 C164 462 170 420 198 388 L256 468 L314 388 C342 420 348 462 346 512 Z", c.shirt)
-      + c.line("M256 468 L256 512", { sw: 0.8, color: c.shirtLine })
+      + c.path("M166 540 C164 462 170 420 198 388 L256 468 L314 388 C342 420 348 462 346 540 Z", c.shirt)
+      + c.line("M256 468 L256 540", { sw: 0.8, color: c.shirtLine })
       + c.circle(266, 482, 3, PAPER, { sw: 0.5 }) + c.circle(266, 502, 3, PAPER, { sw: 0.5 })
       + c.line("M196 450 L222 446 M316 450 L290 446", { sw: 0.8, color: c.shirtLine }) },
 };
