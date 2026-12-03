@@ -23,4 +23,6 @@ tags: [avatar-pic, adr]
 | 2026-12-03 | Hoyuelos como grupo propio (antes una opción de arrugas) | Así se combinan con arrugas, pecas y rubor. Los guardados con `lines: "hoyuelos"` se migran solos. |
 | 2026-12-03 | Tamaño del avatar con ancla abajo (256, 512) | Al alejar, el busto sigue apoyado en el borde; con el ancla anterior (y = 500) quedaba una franja vacía abajo. El cambio desplaza el dibujo 1 px: imperceptible. Máximo 130 %: más arriba se corta el pelo. |
 | 2026-12-03 | Orejas con borde interior escondido bajo la cara | Con forma de cara y ancho variables, una oreja pegada a un punto fijo dejaba huecos. |
+| 2026-12-03 | Patrones de fondo en el mismo tono del fondo, con intensidad elegible | Mantiene el estilo B/N: el avatar es lo que contrasta y el fondo acompaña. "Fuerte" existe para quien quiera más presencia. |
+| 2026-12-03 | Patillas de pelo bajo sombreros anchos | Antes el pelo corto desaparecía y el avatar se veía calvo con sombrero. |
 | 2026-12-03 | Nombre "Avatar-pic" (antes "Boceto", nombre de trabajo) | Coincide con el repo. Claves de localStorage `avatar-pic-*`. |

@@ -4,7 +4,14 @@
 // (hair, beard, hats, clothes) take an ink tone instead of a colour.
 const PAPER = "#FFFFFF";
 const INKS = ["#1A1A1A", "#4A4A52", "#5B3A29", "#22336B"];
-const BGS = ["#FFFFFF", "#F4F1EA", "#F6E7CB", "#F9D9D0", "#F7D6E0", "#E5DAF5", "#D6E4F7", "#D3EEF0", "#D8F0DC", "#EEF2C9", "#E3DED4", "#1A1A1A"];
+const BGS = ["#FFFFFF", "#F4F1EA", "#F6E7CB", "#FFE7A3", "#FFC9B0", "#F9D9D0", "#F7D6E0", "#E5DAF5", "#C9C3F0", "#D6E4F7",
+  "#B9D7F5", "#D3EEF0", "#D8F0DC", "#BFE3C6", "#EEF2C9", "#E3DED4", "#2B3A55", "#1A1A1A"];
+// How visible the background pattern is (multiplies how far it darkens the background).
+const DECO_STRENGTH = {
+  suave: { n: ["Suave", "Soft"], k: 1 },
+  media: { n: ["Media", "Medium"], k: 1.8 },
+  fuerte: { n: ["Fuerte", "Strong"], k: 2.8 },
+};
 const TONES = {
   negro: { n: ["Negro", "Black"] },
   rayado: { n: ["Rayado", "Hatched"] },
@@ -52,7 +59,7 @@ const DEFAULT_AVATAR = {
   glasses: "redondos", hat: "ninguno", hatTone: "negro", extra: "ninguno", earrings: "ninguno",
   shirt: "rayas", shirtTone: "blanco",
   stroke: "limpio", ink: "#1A1A1A", wobble: 50, weight: 50, shading: false,
-  shape: "redondeado", zoom: 110, bg: "#FFFFFF", deco: "ninguno", paper: false, seed: 3,
+  shape: "redondeado", zoom: 110, bg: "#FFFFFF", deco: "ninguno", decoStrength: "suave", paper: false, seed: 3,
 };
 const DESIGN_KEYS = Object.keys(DEFAULT_AVATAR);
 
@@ -75,5 +82,5 @@ const LOCKS = {
   freckles: ["freckles"], blush: ["blush"], dimples: ["dimples"], traits: Object.keys(TRAITS),
   hair: ["hair", "hairVar"], hairTone: ["hairTone"], beard: ["beard"], mustache: ["mustache"], beardTone: ["beardTone"],
   glasses: ["glasses"], hat: ["hat"], hatTone: ["hatTone"], extra: ["extra"], earrings: ["earrings"],
-  shirt: ["shirt"], shirtTone: ["shirtTone"], bg: ["bg", "deco"],
+  shirt: ["shirt"], shirtTone: ["shirtTone"], bg: ["bg", "deco", "decoStrength"],
 };

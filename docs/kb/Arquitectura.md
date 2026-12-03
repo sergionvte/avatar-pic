@@ -28,7 +28,8 @@ graph LR
 - **Barbas con `mouthHole`** (corta, completa, leñador) dibujan un parche de papel bajo la boca para que se lea sobre una barba negra.
 - **Extras con `t`:** `"mouth"` (palillo) sigue a la boca; `"nose"` (arete en la nariz) sigue a la nariz.
 - **Mirada:** `c.gx`/`c.gy` desplazan las pupilas; en el lado reflejado se invierte `gx` para que ambos ojos miren igual.
-- El sombrero define `mask: [x0, x1, y]`: oculta el pelo dentro de la copa.
+- El sombrero define `mask: [x0, x1, y]`: oculta el pelo dentro de la copa. Con sombreros anchos (máscara de más de 180 px) se dibujan patillas de pelo bajo el ala (`hatSideburns`), así el pelo corto no desaparece; no aplica a calvo ni rapado.
+- **Fondo:** los patrones (`DECOS`) usan `c.dk(amt)`: el color de fondo oscurecido `amt × intensidad` (suave 1, media 1.8, fuerte 2.8; tope 0.6). En fondos oscuros se aclara. Helpers: `smoothClosed()` (curva cerrada suave, para la mancha), `jitter()` (un elemento por celda, movido al azar estable, para destellos, corazones y confeti).
 - Las piezas simétricas se dibujan solo del lado izquierdo (`left`) y se reflejan con `c.mirror()`. Si el lado derecho es distinto (guiño), la pieza trae `right`.
 - Las barbas se recortan con la silueta de la cara (`c.clip(c.faceD)`), así su borde exterior es la mandíbula.
 - **Trazos (`STROKES`):** `limpio` (por defecto, estilo Notion: grueso, casi sin temblor), `tinta`, `boceto` (con fantasma).

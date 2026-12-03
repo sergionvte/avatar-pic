@@ -28,11 +28,12 @@ La clave del estado está entre paréntesis. La fuente de verdad es `js/parts.js
 | Algo que lo distinga (`extra`) | nada, audífonos, lápiz en la oreja, flor, palillo, arete en la nariz, cubrebocas · de cuerpo: collar, bufanda, corbatín |
 | Aretes (`earrings`) | sin aretes, broquel, aro, gota, argollas, doble |
 | Prenda (`shirt`) | camiseta, rayas, cuello V, sudadera, camisa, cuadros, cuello alto, saco, overol, polo, chamarra, blusa, hawaiana, sin mangas, chaleco |
-| Decoración (`deco`) | liso, círculo, garabato, puntos, rayas, rayos |
+| Decoración (`deco`) | liso, círculo, mancha, arco, marco, garabato, puntos, lunares, medio tono, rayas, diagonales cruzadas, cuadrícula, cuadros, ondas, zigzag, rayos, destellos, corazones, confeti, nubes |
+| Intensidad del patrón (`decoStrength`) | suave, media, fuerte (`DECO_STRENGTH` en `js/data.js`) |
 
 Tonos (`hairTone`, `beardTone`, `hatTone`, `shirtTone`): negro, rayado, punteado, blanco. `beardTone: ""` = igual que el pelo.
 Proporciones (`TRAITS` en `js/data.js`, `[mín, máx, defecto, dispersión]`): `tilt`, `eyeGap`, `eyeSize`, `featY`, `noseSize`, `mouthW`, `faceW` (ancho de la cara), `faceH` (largo).
 Tamaño del avatar (`zoom`, 70–130 %, por defecto 110): en Estilo → Forma y tamaño. No lo toca el azar.
-Colores (solo fondo y línea): `BGS`, `INKS`. Cualquier otro se elige con el selector nativo.
+Colores (solo fondo y línea): `BGS` (18: claros, pastel más intensos, azul marino y negro), `INKS`. Cualquier otro se elige con el selector nativo.
 
 Para agregar opciones: [[Cómo agregar una pieza]].

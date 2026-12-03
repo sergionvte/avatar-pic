@@ -54,6 +54,7 @@
     s.hairVar = Math.max(0, Math.min(nVars - 1, Math.round(+s.hairVar || 0)));
     if (!(s.stroke in STROKES)) s.stroke = DEFAULT_AVATAR.stroke;
     if (!(s.shape in SHAPES)) s.shape = DEFAULT_AVATAR.shape;
+    if (!(s.decoStrength in DECO_STRENGTH)) s.decoStrength = DEFAULT_AVATAR.decoStrength;
     for (const k of ["wobble", "weight"]) s[k] = Number.isFinite(+s[k]) ? Math.max(0, Math.min(100, Math.round(+s[k]))) : DEFAULT_AVATAR[k];
     s.zoom = Number.isFinite(+s.zoom) && +s.zoom > 0 ? Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], Math.round(+s.zoom))) : DEFAULT_AVATAR.zoom;
     s.seed = Math.abs(Math.round(+s.seed || 0)) % 997;
@@ -254,10 +255,11 @@
     }
     // Static groups in the Style tab.
     for (const fs of document.querySelectorAll("fieldset[data-tab='style'][data-color]")) buildSwatches(fs, fs.dataset.color, false);
-    const deco = document.querySelector("fieldset[data-parts='deco']"); buildParts(deco, "deco");
+    const deco = document.querySelector("fieldset[data-parts='deco']"); buildParts(deco, "deco"); deco.append($("decoStrengthBox")); // strength below the patterns
     const bgFs = document.querySelector("fieldset[data-lock='bg']"); lockButton(bgFs, "bg", t("bgLegend"));
     segment($("strokeSeg"), "stroke", Object.entries(STROKES).map(([k, v]) => [k, tn(v.n)]), () => state.stroke, (v) => { state.stroke = v; });
     segment($("shapeSeg"), "shape", Object.entries(SHAPES).map(([k, v]) => [k, tn(v.n)]), () => state.shape, (v) => { state.shape = v; });
+    segment($("decoStrengthSeg"), "decoStrength", Object.entries(DECO_STRENGTH).map(([k, v]) => [k, tn(v.n)]), () => state.decoStrength, (v) => { state.decoStrength = v; });
     segment($("sizeSeg"), "size", EXPORT_SIZES.map((s) => [String(s), `${s} px`]), () => state.exportSize, (v) => { state.exportSize = +v; });
   }
 
@@ -343,7 +345,8 @@
     set("extra", Math.random() < 0.6 ? "ninguno" : rnd(ids(EXTRAS).slice(1)));
     set("earrings", Math.random() < 0.7 ? "ninguno" : rnd(ids(EARRINGS).slice(1)));
     set("shirt", rnd(ids(SHIRTS)));
-    set("deco", Math.random() < 0.6 ? "ninguno" : rnd(ids(DECOS).slice(1)));
+    set("deco", Math.random() < 0.5 ? "ninguno" : rnd(ids(DECOS).slice(1)));
+    set("decoStrength", wpick([["suave", 3], ["media", 2], ["fuerte", 1]]));
     randomLook(s);
     s.seed = Math.floor(Math.random() * 997);
     return s;

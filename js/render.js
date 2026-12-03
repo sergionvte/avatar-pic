@@ -107,6 +107,8 @@ function renderAvatar(st, opt = {}) {
     shirt: tone(shirtTone), shirtLine: contrast(shirtTone), shirtStripe: contrast(shirtTone),
     // background decorations: a touch darker than the background (lighter on dark backgrounds)
     shade: (hex, amt) => shade(hex, isHex(hex) && luma(hex) < 0.35 ? -amt * 2 : amt),
+    // pattern colour: the background darker by amt × the chosen strength
+    dk: (amt) => c.shade(st.bg, -Math.min(0.6, amt * (DECO_STRENGTH[st.decoStrength] || DECO_STRENGTH.suave).k)),
     // A shape filled with `fill` (a colour, "none" or a pattern url) and outlined in ink.
     path(d, fill, o = {}) {
       const strokeAttr = o.noStroke ? 'stroke="none"' : `stroke="${o.color || ink}" stroke-width="${fmt(sw * (o.sw || 1))}"`;
@@ -205,6 +207,7 @@ function renderAvatar(st, opt = {}) {
   if (hair.front) head += masked(hwrap(hair.front(c), hv.t));
   const glasses = pick(GLASSES, st.glasses);
   if (glasses.lens) head += drawGlasses(c, glasses, { gap, fy, gs: 1 + (es - 1) * 0.5 });
+  if (hat.mask && hat.mask[1] - hat.mask[0] > 180 && !["calvo", "rapado"].includes(st.hair)) head += hatSideburns(c, hat.mask[2] - 4);
   if (hat.draw) head += hat.draw(c);
   if (extra.draw && !extra.body) head += extra.t === "mouth" ? g(mouthT, extra.draw(c)) : extra.t === "nose" ? g(noseT, extra.draw(c)) : extra.draw(c);
 
