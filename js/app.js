@@ -1,0 +1,500 @@
+"use strict";
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+  // Weighted pick: [[value, weight], ...]
+  const wpick = (list) => { let r = Math.random() * list.reduce((s, [, w]) => s + w, 0); for (const [v, w] of list) { if ((r -= w) < 0) return v; } return list[0][0]; };
+  const ids = (cat) => Object.keys(cat);
+
+  // Pickers shown in each tab. kind "parts" = thumbnails, "color" = swatches. `when` hides a group that
+  // has no effect right now (a frame colour without glasses…).
+  const GROUPS = [
+    { tab: "face", key: "face" }, { tab: "face", key: "skin", kind: "color" },
+    { tab: "face", key: "eyes" }, { tab: "face", key: "eyeColor", kind: "color", when: (s) => !["puntos", "felices", "dormidos", "sorprendidos"].includes(s.eyes) },
+    { tab: "face", key: "brows" }, { tab: "face", key: "nose" }, { tab: "face", key: "mouth" },
+    { tab: "face", key: "freckles" }, { tab: "face", key: "blush" },
+    { tab: "hair", key: "hair" }, { tab: "hair", key: "hairColor", kind: "color" },
+    { tab: "hair", key: "beard" }, { tab: "hair", key: "mustache" },
+    { tab: "hair", key: "beardColor", kind: "color", when: (s) => s.beard !== "ninguna" || s.mustache !== "ninguno" },
+    { tab: "extras", key: "glasses" }, { tab: "extras", key: "glassesColor", kind: "color", when: (s) => s.glasses !== "ninguno" },
+    { tab: "extras", key: "hat" }, { tab: "extras", key: "hatColor", kind: "color", when: (s) => !["ninguno", "corona"].includes(s.hat) },
+    { tab: "extras", key: "earrings" }, { tab: "extras", key: "earringColor", kind: "color", when: (s) => s.earrings !== "ninguno" },
+    { tab: "clothes", key: "shirt" }, { tab: "clothes", key: "shirtColor", kind: "color" },
+  ];
+  // Colour groups whose first swatch means "automatic" (stored as "").
+  const AUTO_COLOR = { beardColor: "sameAsHair", ink: "autoInk" };
+
+  // ---------- state ----------
+  const APP_DEFAULTS = { tab: "face", profile: false, transparent: false, exportSize: 1024, locks: {} };
+  let state = Object.assign({}, DEFAULT_AVATAR, APP_DEFAULTS);
+  try {
+    const saved = JSON.parse(localStorage.getItem("boceto-state") || "null");
+    if (saved && typeof saved === "object") state = Object.assign(state, saved);
+  } catch (e) { /* storage unavailable */ }
+  const fromHash = readHash();
+  if (fromHash) Object.assign(state, fromHash);
+  sanitize(state);
+  let persistTimer = 0;
+  const persist = () => {
+    clearTimeout(persistTimer);
+    persistTimer = setTimeout(() => { try { localStorage.setItem("boceto-state", JSON.stringify(state)); } catch (e) {} }, 300);
+  };
+
+  function sanitize(s) {
+    for (const [key, cat] of Object.entries(CATALOG)) if (!(s[key] in cat)) s[key] = DEFAULT_AVATAR[key];
+    for (const key of Object.keys(COLOR_FIELDS)) {
+      if (!isHex(s[key]) && !(key in AUTO_COLOR && s[key] === "")) s[key] = DEFAULT_AVATAR[key];
+    }
+    if (!(s.stroke in STROKES)) s.stroke = DEFAULT_AVATAR.stroke;
+    if (!(s.fill in FILLS)) s.fill = DEFAULT_AVATAR.fill;
+    if (!(s.shape in SHAPES)) s.shape = DEFAULT_AVATAR.shape;
+    for (const k of ["wobble", "weight"]) s[k] = Number.isFinite(+s[k]) ? Math.max(0, Math.min(100, Math.round(+s[k]))) : DEFAULT_AVATAR[k];
+    s.seed = Math.abs(Math.round(+s.seed || 0)) % 997;
+    for (const k of ["shading", "paper"]) s[k] = s[k] !== false;
+    if (!EXPORT_SIZES.includes(+s.exportSize)) s.exportSize = 1024;
+    s.exportSize = +s.exportSize;
+    if (!s.locks || typeof s.locks !== "object") s.locks = {};
+    return s;
+  }
+  const designState = (st = state) => Object.fromEntries(DESIGN_KEYS.map((k) => [k, st[k]]));
+  const sameDesign = (a, b) => DESIGN_KEYS.every((k) => a[k] === b[k]);
+
+  // ---------- preview ----------
+  const preview = $("preview"), viewport = $("viewport");
+  const PHONE_MQ = matchMedia("(max-width: 899px) and (orientation: portrait), (max-width: 599px)");
+  let bigPreview = false;
+  function fitPreview() {
+    let size;
+    if (PHONE_MQ.matches) {
+      const h = bigPreview ? Math.max(260, innerHeight * 0.52) : Math.min(340, Math.max(170, innerHeight * 0.32));
+      viewport.style.height = Math.round(Math.min(h, viewport.clientWidth)) + "px";
+      size = Math.min(viewport.clientWidth, viewport.clientHeight) - 8;
+    } else {
+      viewport.style.height = "";
+      const box = viewport.getBoundingClientRect();
+      size = Math.min(box.width, box.height, 820) - 16;
+    }
+    preview.style.width = preview.style.height = Math.max(120, Math.floor(size)) + "px";
+  }
+  function draw() {
+    preview.innerHTML = renderAvatar(state, { uid: "main" });
+    preview.classList.toggle("is-profile", state.profile);
+    preview.classList.toggle("is-transparent", state.transparent);
+    $("meta").textContent = t("meta", state.exportSize, state.transparent);
+    syncVisibility();
+    scheduleThumbs();
+    persist();
+  }
+
+  // ---------- thumbnails (only the open tab's are drawn) ----------
+  let thumbsFrame = 0, thumbsTimer = 0;
+  function scheduleThumbs(delay = 0) {
+    cancelAnimationFrame(thumbsFrame); clearTimeout(thumbsTimer);
+    const run = () => { thumbsFrame = requestAnimationFrame(drawThumbs); };
+    if (delay) thumbsTimer = setTimeout(run, delay); else run();
+  }
+  function drawThumbs() {
+    for (const fs of document.querySelectorAll("fieldset[data-parts]")) {
+      if (fs.hidden) continue;
+      const key = fs.dataset.parts;
+      const vb = key === "deco" ? "0 0 512 512" : zoomBox(CROPS[key]);
+      for (const tile of fs.querySelectorAll(".tile")) {
+        const id = tile.dataset.id;
+        const st = Object.assign({}, state, { [key]: id });
+        if (key === "deco") st.paper = false;
+        const sig = JSON.stringify(designState(st)) + vb;
+        if (tile._sig === sig) continue; // unchanged: keep the drawing
+        tile._sig = sig;
+        tile.querySelector(".art").innerHTML = renderAvatar(st, { uid: `t-${key}-${id}`, viewBox: vb, thumb: true });
+      }
+    }
+  }
+
+  // ---------- building the panel ----------
+  function lockButton(fs, lockKey, label) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "lock"; b.dataset.lock = lockKey;
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    b.addEventListener("click", () => {
+      state.locks[lockKey] = !state.locks[lockKey];
+      syncLocks(); persist();
+      setStatus(t(state.locks[lockKey] ? "locked" : "unlocked", label));
+    });
+    fs.querySelector("legend").append(b);
+  }
+
+  function buildParts(fs, key) {
+    const grid = document.createElement("div");
+    grid.className = "tiles tiles-" + key;
+    for (const [id, part] of Object.entries(CATALOG[key])) {
+      const lab = document.createElement("label");
+      lab.className = "tile"; lab.dataset.id = id;
+      const inp = document.createElement("input");
+      inp.type = "radio"; inp.name = key; inp.value = id;
+      inp.addEventListener("change", () => { state[key] = id; draw(); });
+      const art = document.createElement("span"); art.className = "art"; art.setAttribute("aria-hidden", "true");
+      const name = document.createElement("span"); name.className = "name"; name.textContent = tn(part.n);
+      lab.append(inp, art, name);
+      grid.append(lab);
+    }
+    fs.append(grid);
+  }
+
+  function buildColors(fs, key) {
+    const box = document.createElement("div");
+    box.className = "swatches";
+    const add = (value, label, cls) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "swatch" + (cls ? " " + cls : "");
+      b.dataset.value = value;
+      if (value) b.style.background = value;
+      b.setAttribute("aria-label", label); b.title = label;
+      b.addEventListener("click", () => { state[key] = value; syncInputs(); draw(); });
+      box.append(b);
+    };
+    if (key in AUTO_COLOR) add("", t(AUTO_COLOR[key]), "auto");
+    COLOR_FIELDS[key].forEach((hex) => add(hex, t("colorN", hex.toUpperCase())));
+    const custom = document.createElement("input");
+    custom.type = "color"; custom.className = "custom"; custom.dataset.key = key;
+    custom.setAttribute("aria-label", t("customColor")); custom.title = t("customColor");
+    custom.addEventListener("input", (e) => {
+      state[key] = e.target.value; syncSwatches();
+      preview.innerHTML = renderAvatar(state, { uid: "main" }); persist();
+      scheduleThumbs(160);
+    });
+    box.append(custom);
+    fs.append(box);
+  }
+
+  function segment(containerId, name, entries, get, set) {
+    const box = $(containerId);
+    for (const [value, label] of entries) {
+      const id = `${name}-${value}`;
+      const inp = document.createElement("input");
+      inp.type = "radio"; inp.name = name; inp.id = id; inp.value = value;
+      inp.addEventListener("change", () => { set(value); draw(); });
+      const lab = document.createElement("label"); lab.htmlFor = id; lab.textContent = label;
+      box.append(inp, lab);
+    }
+    segs.push(() => { const v = String(get()); box.querySelectorAll("input").forEach((i) => { i.checked = i.value === v; }); });
+  }
+  const segs = [];
+
+  function buildUI() {
+    const host = $("groups");
+    for (const g of GROUPS) {
+      const fs = document.createElement("fieldset");
+      fs.className = "group"; fs.dataset.tab = g.tab;
+      const lg = document.createElement("legend");
+      const title = document.createElement("span"); title.textContent = t("g_" + g.key);
+      lg.append(title); fs.append(lg);
+      if (g.kind === "color") { fs.dataset.color = g.key; buildColors(fs, g.key); }
+      else { fs.dataset.parts = g.key; buildParts(fs, g.key); }
+      if (g.key in LOCKS) lockButton(fs, g.key, t("g_" + g.key));
+      host.append(fs);
+    }
+    // Static groups in the Style tab.
+    for (const fs of document.querySelectorAll("fieldset[data-tab='style'][data-color]")) buildColors(fs, fs.dataset.color);
+    const deco = document.querySelector("fieldset[data-parts='deco']"); buildParts(deco, "deco");
+    const bgFs = document.querySelector("fieldset[data-lock='bg']"); lockButton(bgFs, "bg", t("bgLegend"));
+    segment("strokeSeg", "stroke", Object.entries(STROKES).map(([k, v]) => [k, tn(v.n)]), () => state.stroke, (v) => { state.stroke = v; });
+    segment("fillSeg", "fill", Object.entries(FILLS).map(([k, v]) => [k, tn(v.n)]), () => state.fill, (v) => { state.fill = v; });
+    segment("shapeSeg", "shape", Object.entries(SHAPES).map(([k, v]) => [k, tn(v.n)]), () => state.shape, (v) => { state.shape = v; });
+    segment("sizeSeg", "size", EXPORT_SIZES.map((s) => [String(s), `${s} px`]), () => state.exportSize, (v) => { state.exportSize = +v; });
+  }
+
+  // ---------- syncing controls ----------
+  function syncSwatches() {
+    for (const box of document.querySelectorAll(".swatches")) {
+      const key = box.querySelector(".custom").dataset.key, v = state[key];
+      let hit = false;
+      for (const b of box.querySelectorAll(".swatch")) { const on = b.dataset.value.toLowerCase() === String(v).toLowerCase(); b.setAttribute("aria-pressed", on); hit = hit || on; }
+      const custom = box.querySelector(".custom");
+      custom.value = isHex(v) ? v : key === "beardColor" ? state.hairColor : key === "ink" ? (STROKES[state.stroke] || STROKES.lapiz).ink : "#000000";
+      custom.classList.toggle("on", !hit);
+    }
+  }
+  function syncLocks() {
+    for (const b of document.querySelectorAll("button.lock")) {
+      const on = !!state.locks[b.dataset.lock];
+      const label = b.closest("legend").firstChild.textContent;
+      b.setAttribute("aria-pressed", on);
+      b.setAttribute("aria-label", t(on ? "unlock" : "lock", label)); b.title = b.getAttribute("aria-label");
+    }
+  }
+  function syncVisibility() {
+    for (const fs of document.querySelectorAll("fieldset.group")) {
+      const g = GROUPS.find((x) => x.key === (fs.dataset.parts || fs.dataset.color) && x.tab === fs.dataset.tab);
+      fs.hidden = fs.dataset.tab !== state.tab || !!(g && g.when && !g.when(state));
+    }
+    document.querySelectorAll(".tabs [role=tab]").forEach((b) => { const on = b.dataset.tab === state.tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    $("favEmpty").hidden = loadList("boceto-favs").length > 0;
+    $("recentEmpty").hidden = loadList("boceto-recent").length > 0;
+  }
+  function paintRange(el) { el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min)) * 100 + "%"); }
+  function syncInputs() {
+    for (const key of Object.keys(CATALOG)) document.querySelectorAll(`input[name="${key}"]`).forEach((i) => { i.checked = i.value === state[key]; });
+    segs.forEach((f) => f());
+    syncSwatches(); syncLocks();
+    for (const k of ["wobble", "weight"]) { $(k).value = state[k]; $(k + "Out").textContent = state[k]; paintRange($(k)); }
+    for (const k of ["shading", "paper", "transparent", "profile"]) $(k).checked = !!state[k];
+  }
+
+  function setTab(tab) { state.tab = tab; $("panel").scrollTop = 0; syncVisibility(); scheduleThumbs(); persist(); }
+
+  // ---------- randomness ----------
+  const isLocked = (key) => Object.entries(LOCKS).some(([g, keys]) => state.locks[g] && keys.includes(key));
+  function randomColors(s) {
+    const set = (k, v) => { if (!isLocked(k)) s[k] = v; };
+    set("eyeColor", rnd(EYE_COLORS));
+    set("hairColor", Math.random() < 0.85 ? rnd(HAIR_NATURAL) : rnd(HAIR_FUN));
+    set("beardColor", Math.random() < 0.85 ? "" : rnd(HAIR_NATURAL));
+    set("glassesColor", rnd(FRAMES)); set("hatColor", rnd(CLOTH)); set("earringColor", rnd(METALS));
+    set("shirtColor", rnd(CLOTH)); set("bg", Math.random() < 0.9 ? rnd(BGS.slice(0, -1)) : rnd(BGS));
+  }
+  function randomAvatar() {
+    const s = Object.assign({}, state);
+    const set = (k, v) => { if (!isLocked(k)) s[k] = v; };
+    set("face", rnd(ids(FACES))); set("skin", rnd(SKINS));
+    set("eyes", wpick([["abiertos", 4], ["puntos", 2], ["felices", 1.5], ["relajados", 1.5], ["almendrados", 2], ["pestanas", 2], ["sorprendidos", 0.7], ["dormidos", 0.7], ["guino", 1], ["cansados", 0.8]]));
+    set("brows", wpick(ids(BROWS).map((id) => [id, id === "ninguna" ? 0.2 : id === "natural" ? 3 : 1])));
+    set("nose", rnd(ids(NOSES)));
+    set("mouth", wpick([["sonrisa", 4], ["risa", 2], ["neutral", 1.5], ["picara", 1.5], ["sorpresa", 0.6], ["lengua", 0.8], ["triste", 0.4], ["labios", 1.2], ["dientes", 1]]));
+    set("freckles", wpick([["ninguna", 6], ["pocas", 1.6], ["muchas", 1.2], ["lunar", 1]]));
+    set("blush", wpick([["ninguno", 6], ["rubor", 2.5], ["rayitas", 1.5]]));
+    set("hair", wpick(ids(HAIRS).map((id) => [id, id === "calvo" ? 0.5 : 1])));
+    set("beard", Math.random() < 0.55 ? "ninguna" : rnd(ids(BEARDS).slice(1)));
+    set("mustache", Math.random() < 0.65 ? "ninguno" : rnd(ids(MUSTACHES).slice(1)));
+    set("glasses", Math.random() < 0.55 ? "ninguno" : rnd(ids(GLASSES).slice(1)));
+    set("hat", Math.random() < 0.6 ? "ninguno" : rnd(ids(HATS).slice(1)));
+    set("earrings", Math.random() < 0.65 ? "ninguno" : rnd(ids(EARRINGS).slice(1)));
+    set("shirt", rnd(ids(SHIRTS)));
+    set("deco", rnd(ids(DECOS)));
+    randomColors(s);
+    s.seed = Math.floor(Math.random() * 997);
+    return s;
+  }
+  function randomize() {
+    checkpoint();
+    Object.assign(state, randomAvatar());
+    pushRecent(designState());
+    syncInputs(); draw();
+    setStatus(t("randomized"), { undo: true });
+  }
+  function vary() {
+    checkpoint();
+    randomColors(state);
+    syncInputs(); draw();
+    setStatus(t("varied"), { undo: true });
+  }
+
+  // ---------- toast & undo ----------
+  const undoStack = [];
+  const checkpoint = () => { undoStack.push(designState()); if (undoStack.length > 40) undoStack.shift(); };
+  function undo() {
+    const prev = undoStack.pop();
+    if (!prev) return;
+    Object.assign(state, prev); sanitize(state); syncInputs(); draw();
+    setStatus(t("undone"), { undo: undoStack.length > 0 });
+  }
+  let toastTimer = 0;
+  function setStatus(msg, { ms = 3500, undo: canUndo = false } = {}) {
+    $("status").textContent = msg;
+    $("undo").hidden = !canUndo;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    if (ms) toastTimer = setTimeout(() => $("toast").classList.remove("show"), canUndo ? Math.max(ms, 6000) : ms);
+  }
+
+  // ---------- favourites, recents & links ----------
+  function loadList(name) { try { const f = JSON.parse(localStorage.getItem(name) || "[]"); return Array.isArray(f) ? f.filter((x) => x && typeof x.s === "object") : []; } catch (e) { return []; } }
+  function storeList(name, f) { try { localStorage.setItem(name, JSON.stringify(f)); return true; } catch (e) { return false; } }
+  function applyDesign(s, msg) { checkpoint(); Object.assign(state, s); sanitize(state); syncInputs(); draw(); setStatus(msg, { undo: true }); }
+
+  function addFav() {
+    const favs = loadList("boceto-favs"), cur = designState();
+    if (favs.some((f) => sameDesign(Object.assign({}, DEFAULT_AVATAR, f.s), cur))) { setStatus(t("favDup")); return; }
+    favs.unshift({ s: cur, at: Date.now() });
+    if (storeList("boceto-favs", favs.slice(0, 120))) { renderLists(); setStatus(t("favSaved")); }
+    else setStatus(t("favFail"));
+  }
+  function pushRecent(s) {
+    const list = loadList("boceto-recent").filter((f) => !sameDesign(Object.assign({}, DEFAULT_AVATAR, f.s), s));
+    list.unshift({ s, at: Date.now() });
+    storeList("boceto-recent", list.slice(0, 24));
+    renderLists();
+  }
+  function renderList(boxId, name, openLabel, canDelete) {
+    const list = loadList(name), box = $(boxId);
+    box.replaceChildren(...list.map((f, i) => {
+      const s = sanitize(Object.assign({}, DEFAULT_AVATAR, APP_DEFAULTS, f.s));
+      const wrap = document.createElement("div"); wrap.className = "fav";
+      const open = document.createElement("button"); open.type = "button"; open.className = "open"; open.setAttribute("aria-label", t(openLabel, i + 1));
+      open.innerHTML = renderAvatar(s, { uid: `${boxId}${i}`, thumb: true });
+      open.addEventListener("click", () => applyDesign(designState(s), t("favApplied")));
+      wrap.append(open);
+      if (canDelete) {
+        const del = document.createElement("button"); del.type = "button"; del.className = "del"; del.textContent = "×"; del.setAttribute("aria-label", t("favDel", i + 1));
+        del.addEventListener("click", () => { const all = loadList(name); all.splice(i, 1); storeList(name, all); renderLists(); setStatus(t("favDeleted")); });
+        wrap.append(del);
+      }
+      return wrap;
+    }));
+  }
+  function renderLists() {
+    renderList("favs", "boceto-favs", "favOpen", true);
+    renderList("recents", "boceto-recent", "recentOpen", false);
+    $("favEmpty").hidden = loadList("boceto-favs").length > 0;
+    $("recentEmpty").hidden = loadList("boceto-recent").length > 0;
+  }
+  function exportFavs() {
+    const favs = loadList("boceto-favs");
+    const blob = new Blob([JSON.stringify({ app: "boceto", version: 1, favs }, null, 1)], { type: "application/json" });
+    download(blob, "boceto-favoritos.json");
+    setStatus(t("favExported", favs.length));
+  }
+  async function importFavs(file) {
+    try {
+      const data = JSON.parse(await file.text());
+      const incoming = (Array.isArray(data) ? data : data.favs || []).filter((f) => f && typeof f.s === "object");
+      if (!incoming.length) throw new Error("empty");
+      const favs = loadList("boceto-favs");
+      let added = 0;
+      for (const f of incoming) {
+        const s = designState(sanitize(Object.assign({}, DEFAULT_AVATAR, APP_DEFAULTS, f.s)));
+        if (!favs.some((x) => sameDesign(Object.assign({}, DEFAULT_AVATAR, x.s), s))) { favs.push({ s, at: f.at || Date.now() }); added++; }
+      }
+      storeList("boceto-favs", favs);
+      renderLists(); setStatus(t("favImported", added));
+    } catch (e) { setStatus(t("favImportFail"), { ms: 5000 }); }
+  }
+
+  function encode(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function readHash() {
+    const m = /^#a=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (!m) return null;
+    try {
+      const raw = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+      return raw && typeof raw === "object" ? Object.fromEntries(DESIGN_KEYS.filter((k) => k in raw).map((k) => [k, raw[k]])) : null;
+    } catch (e) { return null; }
+  }
+  async function share() {
+    const url = location.origin + location.pathname + "#a=" + encode(designState());
+    history.replaceState(null, "", url);
+    try { await navigator.clipboard.writeText(url); setStatus(t("linkCopied")); }
+    catch (e) { setStatus(t("linkManual")); }
+  }
+
+  // ---------- export ----------
+  const isTouch = (navigator.maxTouchPoints || 0) > 0 && matchMedia("(pointer: coarse)").matches;
+  const fileTag = () => `boceto-${state.hair}-${state.shirt}`;
+  function download(blob, filename) {
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  async function rasterize(size) {
+    const svg = renderAvatar(state, { uid: "x", size, transparent: state.transparent });
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const cv = document.createElement("canvas"); cv.width = cv.height = size;
+      cv.getContext("2d").drawImage(img, 0, 0, size, size);
+      return await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function save() {
+    const btn = $("save"), size = state.exportSize;
+    btn.disabled = true; btn.setAttribute("aria-busy", "true"); setStatus(t("generating", size), { ms: 0 });
+    try {
+      const blob = await rasterize(size);
+      const filename = `${fileTag()}-${size}.png`;
+      if (isTouch && navigator.canShare) {
+        const file = new File([blob], filename, { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file] }); setStatus(t("shared")); return; }
+          catch (err) { if (err && err.name === "AbortError") { setStatus(t("cancelled")); return; } }
+        }
+        openSheet(blob); return;
+      }
+      download(blob, filename);
+      setStatus(t("downloaded", filename));
+    } catch (e) {
+      setStatus(t("failed"), { ms: 6000 });
+    } finally { btn.disabled = false; btn.removeAttribute("aria-busy"); }
+  }
+  function saveSvg() {
+    const svg = renderAvatar(state, { uid: "x", size: 512, transparent: state.transparent });
+    const filename = `${fileTag()}.svg`;
+    download(new Blob([svg], { type: "image/svg+xml" }), filename);
+    setStatus(t("downloaded", filename));
+  }
+  let sheetUrl = null;
+  function openSheet(blob) {
+    if (sheetUrl) URL.revokeObjectURL(sheetUrl);
+    sheetUrl = URL.createObjectURL(blob);
+    $("sheetImg").src = sheetUrl; $("sheet").hidden = false;
+    setStatus(t("sheetReady"), { ms: 5000 }); $("sheetClose").focus();
+  }
+  function closeSheet() { $("sheet").hidden = true; }
+
+  // ---------- wiring ----------
+  function wire() {
+    const tabs = [...document.querySelectorAll(".tabs [role=tab]")];
+    tabs.forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+    document.querySelector(".tabs").addEventListener("keydown", (e) => {
+      const i = tabs.findIndex((b) => b.dataset.tab === state.tab);
+      const j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+      if (j === null) return;
+      e.preventDefault();
+      const b = tabs[(j + tabs.length) % tabs.length]; setTab(b.dataset.tab); b.focus();
+    });
+    for (const k of ["wobble", "weight"]) $(k).addEventListener("input", (e) => {
+      state[k] = +e.target.value; $(k + "Out").textContent = state[k]; paintRange(e.target);
+      preview.innerHTML = renderAvatar(state, { uid: "main" }); persist(); scheduleThumbs(200);
+    });
+    for (const k of ["shading", "paper", "transparent", "profile"]) $(k).addEventListener("change", (e) => { state[k] = e.target.checked; draw(); });
+    $("redraw").addEventListener("click", () => { checkpoint(); state.seed = (state.seed + 1 + Math.floor(Math.random() * 300)) % 997; draw(); setStatus(t("redrawn"), { undo: true }); });
+    $("random").addEventListener("click", randomize);
+    $("vary").addEventListener("click", vary);
+    $("save").addEventListener("click", save);
+    $("saveSvg").addEventListener("click", saveSvg);
+    $("favAdd").addEventListener("click", addFav);
+    $("share").addEventListener("click", share);
+    $("favExport").addEventListener("click", exportFavs);
+    $("favImport").addEventListener("click", () => $("favFile").click());
+    $("favFile").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) importFavs(f); e.target.value = ""; });
+    $("reset").addEventListener("click", () => applyDesign(Object.assign({}, DEFAULT_AVATAR), t("restored")));
+    $("undo").addEventListener("click", undo);
+    $("sheetClose").addEventListener("click", closeSheet);
+    $("sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
+    $("expand").addEventListener("click", () => {
+      bigPreview = !bigPreview;
+      $("expand").setAttribute("aria-pressed", bigPreview);
+      $("expand").setAttribute("aria-label", t(bigPreview ? "shrink" : "enlarge"));
+      fitPreview();
+    });
+    $("lang").addEventListener("click", () => { try { localStorage.setItem("boceto-lang", EN ? "es" : "en"); } catch (e) {} location.reload(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("sheet").hidden) closeSheet();
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && undoStack.length) {
+        e.preventDefault(); undo();
+      }
+    });
+    $("panel").addEventListener("submit", (e) => e.preventDefault());
+    window.addEventListener("resize", fitPreview);
+    PHONE_MQ.addEventListener && PHONE_MQ.addEventListener("change", fitPreview);
+    window.addEventListener("hashchange", () => { const h = readHash(); if (h) applyDesign(h, t("fromLink")); });
+  }
+
+  translatePage();
+  buildUI();
+  syncInputs();
+  wire();
+  fitPreview();
+  draw();
+  renderLists();
+  if (fromHash) setStatus(t("fromLink"));
+})();

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Crea avatares con trazo de boceto: pelo, ojos, lentes, sombrero, pecas, barba, bigote, ropa y más. Descárgalos en PNG o SVG.">
+<meta name="theme-color" content="#eef0f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0c14" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Boceto">
+<link rel="icon" href="icon.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=1">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Boceto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@700&display=swap">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c4.3 0 7.6 3.3 7.6 8.1 0 4.9-3.4 8.6-7.6 8.6s-7.6-3.7-7.6-8.6c0-4.8 3.3-8.1 7.6-8.1z"/><circle class="eye" cx="9.3" cy="11" r="1.1"/><circle class="eye" cx="14.7" cy="11" r="1.1"/><path class="mouth" d="M9.2 14.6c1.6 1.5 4 1.5 5.6 0"/></svg>Boceto</h1>
+    <p class="tagline" data-t="tagline">Avatares con trazo de boceto: elige cada detalle o deja que el azar te sorprenda.</p>
+    <button type="button" class="ghost small lang" id="lang"></button>
+  </header>
+
+  <main class="layout">
+    <section class="stage" aria-label="Vista previa" data-t-aria="previewLabel">
+      <div class="stage-bar">
+        <span class="check"><input type="checkbox" id="profile"><label for="profile" data-t="profile">Ver como foto de perfil</label></span>
+        <button type="button" class="icon-btn expand" id="expand" aria-label="Ampliar vista previa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div class="viewport" id="viewport">
+        <div class="avatar" id="preview" role="img" aria-label="Avatar"></div>
+      </div>
+      <p class="meta" id="meta"></p>
+    </section>
+
+    <div class="panel">
+      <nav class="tabs" role="tablist" aria-label="Secciones">
+        <button type="button" role="tab" data-tab="face" aria-controls="panel" data-t="tabFace">Cara</button>
+        <button type="button" role="tab" data-tab="hair" aria-controls="panel" data-t="tabHair">Pelo</button>
+        <button type="button" role="tab" data-tab="extras" aria-controls="panel" data-t="tabExtras">Accesorios</button>
+        <button type="button" role="tab" data-tab="clothes" aria-controls="panel" data-t="tabClothes">Ropa</button>
+        <button type="button" role="tab" data-tab="style" aria-controls="panel" data-t="tabStyle">Estilo</button>
+        <button type="button" role="tab" data-tab="fav" aria-controls="panel" data-t="tabFav">Favoritos</button>
+      </nav>
+
+      <form class="panel-body" id="panel" role="tabpanel" autocomplete="off">
+        <!-- Part pickers (Cara, Pelo, Accesorios, Ropa) are built by js/app.js from GROUPS. -->
+        <div id="groups"></div>
+
+        <!-- Estilo -->
+        <fieldset class="group" data-tab="style">
+          <legend data-t="strokeLegend">Trazo</legend>
+          <div class="seg full" role="radiogroup" id="strokeSeg"></div>
+          <div class="seg full" role="radiogroup" id="fillSeg"></div>
+          <div class="slider"><label for="wobble" data-t="wobble">Temblor</label><output for="wobble" id="wobbleOut"></output><input type="range" id="wobble" min="0" max="100" step="1"></div>
+          <div class="slider"><label for="weight" data-t="weight">Grosor</label><output for="weight" id="weightOut"></output><input type="range" id="weight" min="0" max="100" step="1"></div>
+          <span class="check"><input type="checkbox" id="shading"><label for="shading" data-t="shading">Sombreado con rayitas</label></span>
+          <div class="stack"><button type="button" class="ghost small" id="redraw" data-t="redraw">Redibujar el trazo</button></div>
+        </fieldset>
+        <fieldset class="group" data-tab="style" data-color="ink">
+          <legend data-t="inkLegend">Color de línea</legend>
+        </fieldset>
+        <fieldset class="group" data-tab="style">
+          <legend data-t="shapeLegend">Forma</legend>
+          <div class="seg full" role="radiogroup" id="shapeSeg"></div>
+        </fieldset>
+        <fieldset class="group" data-tab="style" data-color="bg" data-lock="bg">
+          <legend data-t="bgLegend">Fondo</legend>
+        </fieldset>
+        <fieldset class="group" data-tab="style" data-parts="deco">
+          <legend data-t="decoLegend">Decoración</legend>
+        </fieldset>
+        <fieldset class="group" data-tab="style">
+          <legend data-t="exportLegend">Al descargar</legend>
+          <span class="check"><input type="checkbox" id="paper"><label for="paper" data-t="paper">Textura de papel</label></span>
+          <span class="check"><input type="checkbox" id="transparent"><label for="transparent" data-t="transparent">Fondo transparente</label></span>
+          <div class="seg full" role="radiogroup" id="sizeSeg"></div>
+        </fieldset>
+
+        <!-- Favoritos -->
+        <fieldset class="group" data-tab="fav">
+          <legend class="sr-only" data-t="tabFav">Favoritos</legend>
+          <div class="btns">
+            <button type="button" class="ghost small wide" id="favAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span data-t="favAdd">Guardar este avatar</span></button>
+            <button type="button" class="ghost small" id="share" data-t="share">Copiar enlace</button>
+            <button type="button" class="ghost small" id="saveSvg" data-t="saveSvg">Descargar SVG</button>
+          </div>
+          <div class="favs" id="favs"></div>
+          <p class="hint" id="favEmpty" data-t="favEmpty">Guarda avatares para volver a ellos más tarde. Se quedan en este navegador.</p>
+        </fieldset>
+        <fieldset class="group" data-tab="fav">
+          <legend data-t="recentLegend">Recientes</legend>
+          <div class="favs" id="recents"></div>
+          <p class="hint" id="recentEmpty" data-t="recentEmpty">Aquí aparecen los avatares que genera «Sorpréndeme».</p>
+        </fieldset>
+        <fieldset class="group" data-tab="fav">
+          <legend data-t="backupLegend">Respaldo</legend>
+          <div class="btns">
+            <button type="button" class="ghost small" id="favExport" data-t="favExport">Exportar favoritos</button>
+            <button type="button" class="ghost small" id="favImport" data-t="favImport">Importar favoritos</button>
+            <button type="button" class="ghost small wide" id="reset" data-t="reset">Volver al avatar inicial</button>
+          </div>
+          <input type="file" id="favFile" accept="application/json,.json" hidden>
+          <p class="hint" data-t="backupHint">Los favoritos viven en este navegador: si borras sus datos se pierden. Exporta un archivo para guardarlos o pasarlos a otro dispositivo.</p>
+        </fieldset>
+      </form>
+
+      <div class="actions">
+        <button type="button" class="primary" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span data-t="savePng">Guardar PNG</span></button>
+        <button type="button" class="ghost" id="vary" title="Otros colores, mismas formas" data-t-title="varyTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5"/></svg><span class="lbl" data-t="vary">Variar</span></button>
+        <button type="button" class="ghost" id="random" title="Avatar aleatorio (respeta los candados)" data-t-title="randomTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle class="pip" cx="9" cy="9" r="1.3"/><circle class="pip" cx="12" cy="12" r="1.3"/><circle class="pip" cx="15" cy="15" r="1.3"/></svg><span class="lbl" data-t="random">Sorpréndeme</span></button>
+        <div class="toast" id="toast">
+          <span id="status" role="status" aria-live="polite"></span>
+          <button type="button" id="undo" hidden data-t="undo">Deshacer</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card">
+    <img id="sheetImg" alt="Avatar generado">
+    <p data-t="sheetHint">Mantén pulsada la imagen y elige «Guardar en Fotos» (o clic derecho › Guardar imagen).</p>
+    <button type="button" class="ghost" id="sheetClose" data-t="close">Cerrar</button>
+  </div>
+</div>
+
+<script src="js/i18n.js?v=1"></script>
+<script src="js/data.js?v=1"></script>
+<script src="js/parts.js?v=1"></script>
+<script src="js/render.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
