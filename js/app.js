@@ -291,10 +291,10 @@
     const s = Object.assign({}, state);
     const set = (k, v) => { if (!isLocked(k)) s[k] = v; };
     set("face", rnd(ids(FACES)));
-    set("eyes", wpick([["abiertos", 1.5], ["puntos", 6], ["grandes", 1.2], ["entrecerrados", 1.2], ["felices", 1.2], ["relajados", 1.5], ["pestanas", 1.5], ["sorprendidos", 0.6], ["dormidos", 0.5], ["guino", 0.8], ["cansados", 1]]));
+    set("eyes", wpick([["abiertos", 1.5], ["puntos", 6], ["grandes", 1.2], ["entrecerrados", 1.2], ["felices", 1.2], ["relajados", 1.5], ["pestanas", 1.5], ["sorprendidos", 0.6], ["dormidos", 0.5], ["guino", 0.8], ["cansados", 1], ["brillantes", 2], ["rayitas", 1.2], ["aburridos", 1], ["desconfiado", 0.8], ["lagrima", 0.5]]));
     set("brows", wpick(ids(BROWS).map((id) => [id, id === "ninguna" ? 0.2 : id === "natural" ? 3 : id === "esceptica" ? 1.5 : 1])));
     set("nose", rnd(ids(NOSES)));
-    set("mouth", wpick([["picara", 2], ["sonrisa", 3], ["risa", 1.5], ["ladeada", 1.5], ["neutral", 1.5], ["mueca", 0.6], ["silbido", 0.6], ["sorpresa", 0.5], ["lengua", 0.7], ["triste", 0.4], ["labios", 1], ["dientes", 0.8]]));
+    set("mouth", wpick([["picara", 2], ["sonrisa", 3], ["risa", 1.5], ["ladeada", 1.5], ["neutral", 1.5], ["mueca", 0.6], ["silbido", 0.6], ["sorpresa", 0.5], ["lengua", 0.7], ["triste", 0.4], ["labios", 1], ["dientes", 0.8], ["nerviosa", 0.7], ["torcida", 1.2], ["colmillo", 0.8], ["beso", 0.6], ["mordida", 0.6], ["chimuela", 0.7]]));
     set("lines", Math.random() < 0.55 ? "ninguna" : rnd(ids(LINES).slice(1)));
     set("freckles", wpick([["ninguna", 5], ["pocas", 1.6], ["muchas", 1.2], ["lunar", 1]]));
     set("blush", wpick([["ninguno", 6], ["rayitas", 1.5], ["sombra", 1.2], ["espiral", 0.5]]));

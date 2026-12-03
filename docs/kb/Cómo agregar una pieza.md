@@ -12,7 +12,8 @@ tags: [avatar-pic, receta]
    - Piezas simétricas (ojos, cejas, mejillas, arrugas, aretes): usa `left` y el lado derecho sale reflejado. En arrugas, `eyes: true` hace que la pieza siga a los ojos.
    - Extras: `body: true` si va en el cuerpo (no gira con la cabeza).
    - Peinados: `front` (sobre la cara) y, si el pelo cae por detrás, `back`. Si el peinado es al ras, agrega `noSkull: true`. Si el pelo es tan voluminoso que debe asomar alrededor del sombrero (afro), agrega `bigBack: true` y su `back` no se oculta.
-   - Pelo rizado: no apiles círculos (se ve como sellos). Usa `bumpy(puntos, alto)` para una silueta de bucles irregulares (los puntos en sentido horario) y `spiral(c, x, y, r, giro)` para rizos sueltos con tamaño y giro distintos. `curlyFront()` ya arma un fleco rizado.
+   - Pelo rizado: no apiles círculos (se ve como sellos). Usa `bumpy(puntos, alto)` para una silueta de bucles irregulares (los puntos en sentido horario) y `spiral(c, x, y, r, giro)` solo para rizos sueltos sobre la piel. El interior va sólido: las espirales blancas dentro del pelo se quitaron a pedido. `curlyFront()` ya arma un fleco rizado.
+   - Lentes: `lens` (lado izquierdo), `bridge`, `h` (medio hueco del puente), `arm` (x donde nace la patita), `armY` si no está a la altura 228, `k` para armazón más grueso, `dark` para mica oscura, `wide` para una sola pieza que cubre ambos ojos (visera), `single` para monóculo.
    - Sombreros: agrega `mask: [x0, x1, y]` con la caja donde el pelo debe ocultarse.
 3. **Blanco y negro:** rellena con el tono de su grupo (`c.hair`, `c.beard`, `c.hat`, `c.shirt`) o con `PAPER`/`c.ink`. Las líneas interiores sobre un tono van en su contraste (`c.hairLine`, `c.shirtLine`…), si no, desaparecen sobre el negro. Sombras: `c.hatch()` o `c.dots()`, nunca grises. La cara no lleva relleno: es `c.skin` (papel).
 4. **Azar:** si la pieza es rara o "especial", ajusta su peso en `randomAvatar()` (`js/app.js`).

@@ -42,14 +42,11 @@ function spiral(c, x, y, r, rot, color, sw = 0.55) {
   return c.line(d, { sw, color: color || c.hairLine });
 }
 // Curly fringe: a bumpy cap whose lower edge is a row of curls over the forehead, plus
-// a couple of loose ringlets on the skin.
+// a couple of loose ringlets on the skin. Solid inside: the outline alone reads as curls.
 const CURLY_HAIRLINE = [[352, 228], [342, 198], [320, 176], [290, 166], [256, 163], [222, 166], [192, 176], [170, 198], [160, 228]];
 const curlyFront = (c, top) => {
   const outer = arcPoints(256, 180, 114, top, 206, -26, 15);
-  let m = c.path(bumpy(outer.concat(CURLY_HAIRLINE), 14), c.hair);
-  [[206, 122, 8, 0], [250, 100, 9, 70], [298, 114, 8, 200], [334, 150, 7, 120], [180, 160, 7, 300], [228, 146, 6, 160],
-    [276, 142, 7, 30], [322, 194, 6, 250], [190, 206, 6, 90], [256, 132, 5, 300]].forEach(([x, y, r, a]) => { m += spiral(c, x, y, r, a); });
-  return m + spiral(c, 238, 186, 6, 40, c.ink, 0.8) + spiral(c, 286, 182, 5, 220, c.ink, 0.8);
+  return c.path(bumpy(outer.concat(CURLY_HAIRLINE), 14), c.hair) + spiral(c, 238, 186, 6, 40, c.ink, 0.8) + spiral(c, 286, 182, 5, 220, c.ink, 0.8);
 };
 
 // ---------- face ----------
@@ -93,9 +90,12 @@ const eyeOpen = (c) => {
   return c.path(d, PAPER, { sw: 0.7 }) + `<g clip-path="${c.clip(d)}">${pupil(c, 6)}</g>` + c.line("M199 235 Q216 219 233 234", { sw: 1.4 });
 };
 const eyeHappy = (c) => c.line("M202 242 Q216 226 230 242", { sw: 1.4 });
+const eyeDot = (c) => c.ellipse(216 + c.gx * 0.5, 236 + c.gy * 0.5, 5, 7, c.ink, { noStroke: true });
+const eyeShiny = (c) => c.ellipse(216 + c.gx * 0.6, 236 + c.gy * 0.6, 7.5, 10, c.ink, { noStroke: true })
+  + c.circle(218.8 + c.gx * 0.6, 231.8 + c.gy * 0.6, 2.8, PAPER, { noStroke: true });
 const EYES = {
   abiertos: { n: ["Abiertos", "Open"], left: eyeOpen },
-  puntos: { n: ["Puntos", "Dots"], left: (c) => c.ellipse(216 + c.gx * 0.5, 236 + c.gy * 0.5, 5, 7, c.ink, { noStroke: true }) },
+  puntos: { n: ["Puntos", "Dots"], left: eyeDot },
   grandes: { n: ["Grandes", "Big"], left: (c) => c.circle(216, 236, 15, PAPER, { sw: 0.9 }) + pupil(c, 8, 0, -1) + c.circle(211 + c.gx, 241 + c.gy, 1.5, PAPER, { noStroke: true }) },
   entrecerrados: { n: ["Entrecerrados", "Squint"], left: (c) =>
       c.ellipse(216 + c.gx, 237, 4.5, 3, c.ink, { noStroke: true }) + c.line("M200 233 Q216 227 232 233", { sw: 1.5 }) + c.line("M203 241 Q216 244 229 241", { sw: 0.8 }) },
@@ -107,6 +107,12 @@ const EYES = {
   sorprendidos: { n: ["Sorpresa", "Surprised"], left: (c) => c.circle(216, 236, 13, PAPER, { sw: 0.9 }) + c.circle(216 + c.gx * 1.2, 236 + c.gy, 3.4, c.ink, { noStroke: true }) },
   dormidos: { n: ["Cerrados", "Closed"], left: (c) => c.line("M202 236 Q216 247 230 236", { sw: 1.4 }) + c.line("M206 242 L203 248 M216 245 L216 251 M226 242 L229 248", { sw: 0.7 }) },
   guino: { n: ["Guiño", "Wink"], left: eyeOpen, right: eyeHappy },
+  brillantes: { n: ["Brillantes", "Shiny"], left: eyeShiny },
+  rayitas: { n: ["Rayitas", "Flat"], left: (c) => c.line("M207 237 L225 237", { sw: 1.2 }) },
+  aburridos: { n: ["Aburridos", "Bored"], left: (c) =>
+      c.path(`M203 234 L229 234 Q229 ${247 + c.gy * 0.5} 216 ${247 + c.gy * 0.5} Q203 ${247 + c.gy * 0.5} 203 234 Z`, c.ink, { noStroke: true }) + c.line("M199 234 L233 234", { sw: 1.3 }) },
+  desconfiado: { n: ["Desconfiado", "Suspicious"], left: eyeDot, right: (c) => c.line("M205 238 Q216 233 227 236", { sw: 1.3 }) + c.circle(216 + c.gx * 0.5, 238, 2.6, c.ink, { noStroke: true }) },
+  lagrima: { n: ["Lagrimita", "Teary"], left: eyeShiny, right: (c) => eyeShiny(c) + c.path("M224 249 C219 257 219 262 224 262 C229 262 229 257 224 249 Z", PAPER, { sw: 0.7 }) },
   cansados: { n: ["Cansados", "Tired"], left: (c) => {
       const d = "M201 236 Q216 250 231 236 Q216 231 201 236 Z";
       return c.path(d, PAPER, { sw: 0.7 }) + `<g clip-path="${c.clip(d)}">${pupil(c, 5, 0, 3)}</g>`
@@ -163,6 +169,19 @@ const MOUTHS = {
   labios: { n: ["Labios", "Lips"], draw: (c) =>
       c.path("M233 300 Q245 289 256 295 Q267 289 279 300 Q256 305 233 300 Z", c.ink, { sw: 0.6 })
       + c.path("M233 300 Q256 305 279 300 Q268 317 256 317 Q244 317 233 300 Z", PAPER, { sw: 0.8 }) + c.line("M248 310 Q256 313 264 310", { sw: 0.5 }) },
+  nerviosa: { n: ["Nerviosa", "Nervous"], draw: (c) => c.line("M236 302 Q241 296 246 302 Q251 308 256 302 Q261 296 266 302 Q271 308 276 302") },
+  torcida: { n: ["Torcida", "Wry"], draw: (c) => c.line("M240 307 Q256 304 273 295") + c.line("M274 292 Q278 295 276 299", { sw: 0.6 }) },
+  colmillo: { n: ["Colmillo", "Fang"], draw: (c) =>
+      c.path("M261 303.4 L265 312 L269 302.6 Z", PAPER, { sw: 0.6 }) + c.line("M236 297 Q256 314 276 297") },
+  beso: { n: ["Beso", "Kiss"], draw: (c) =>
+      c.path("M251 295 Q257 291 263 295 Q267 300 263 305 Q257 310 251 305 Q247 300 251 295 Z", PAPER, { sw: 0.9 }) + c.line("M252 300.5 L262 300.5", { sw: 0.6 }) },
+  mordida: { n: ["Mordiéndose el labio", "Lip bite"], draw: (c) =>
+      c.line("M242 312 Q256 317 270 312", { sw: 0.8 }) + c.path("M247 300 L247 308 L265 308 L265 300 Z", PAPER, { sw: 0.7 })
+      + c.line("M256 301 L256 308", { sw: 0.5 }) + c.line("M234 297 Q256 305 278 297") },
+  chimuela: { n: ["Chimuela", "Gap tooth"], draw: (c) =>
+      c.path("M232 294 Q256 324 280 294 Q256 302 232 294 Z", c.ink)
+      + c.path("M238 297 Q256 303 274 297 L272 305 Q256 309 240 305 Z", PAPER, { sw: 0.6 })
+      + c.path("M252 299 L259 299 L259 307 L252 307 Z", c.ink, { noStroke: true }) },
   dientes: { n: ["Dientes", "Teeth"], draw: (c) =>
       c.path("M249 301 L249 310 L263 310 L263 301 Z", PAPER, { sw: 0.7 }) + c.line("M256 302 L256 310", { sw: 0.5 }) + c.line("M235 296 Q256 312 277 296") },
 };
@@ -224,9 +243,7 @@ const HAIRS = {
   afro: { n: ["Afro", "Afro"], bigBack: true,
     back: (c) => {
       const n = 22, rim = arcPoints(256, 188, 146, 118, 90, 90 - (360 * (n - 1)) / n, n);
-      let m = c.path(bumpy(rim, 20, 7), c.hair);
-      arcPoints(256, 188, 120, 96, 200, -20, 12).forEach(([x, y], i) => { m += spiral(c, x, y, 7 + 3 * hash01(i), i * 67); });
-      return m;
+      return c.path(bumpy(rim, 20, 7), c.hair);
     },
     front: (c) => curlyFront(c, 104) },
   rastas: { n: ["Rastas", "Locs"],
@@ -327,6 +344,12 @@ const GLASSES = {
   gato: { n: ["Ojo de gato", "Cat-eye"], lens: "M182 214 C200 218 226 216 246 224 C246 246 232 258 214 258 C196 258 188 240 182 214 Z", bridge: "M246 228 Q256 222 266 228", h: 10, arm: 184 },
   sol: { n: ["De sol", "Sunglasses"], lens: "M186 220 Q186 214 192 214 L240 214 Q246 214 246 220 L244 246 Q242 258 228 258 L202 258 Q188 258 187 246 Z", bridge: "M246 226 Q256 220 266 226", h: 10, arm: 186, dark: true },
   mediaRaya: { n: ["Medio aro", "Browline"], lens: "M190 226 C192 252 240 256 244 226", top: "M187 224 C200 212 236 212 245 223", bridge: "M245 226 Q256 220 267 226", h: 11, arm: 188 },
+  hexagonales: { n: ["Hexagonales", "Hexagon"], lens: "M200 216 L232 216 L244 236 L232 256 L200 256 L188 236 Z", bridge: "M244 234 Q256 226 268 234", h: 12, arm: 188, armY: 234 },
+  pequenos: { n: ["Pequeños", "Tiny round"], lens: "M216 224 C224 224 230 230 230 238 C230 246 224 252 216 252 C208 252 202 246 202 238 C202 230 208 224 216 224 Z", bridge: "M230 236 Q256 226 282 236", h: 26, arm: 202, armY: 236 },
+  pasta: { n: ["De pasta", "Thick frames"], k: 1.9, lens: "M190 220 Q190 214 196 214 L238 214 Q244 214 244 220 L244 248 Q244 256 236 256 L198 256 Q190 256 190 248 Z", bridge: "M244 228 L268 228", h: 12, arm: 190 },
+  lectura: { n: ["Para leer", "Readers"], lens: "M192 241 L240 241 C240 256 230 263 216 263 C202 263 192 256 192 241 Z", bridge: "M240 243 Q256 237 272 243", h: 16, arm: 192, armY: 243 },
+  corazon: { n: ["Corazones", "Hearts"], dark: true, lens: "M216 262 C196 248 186 238 188 226 C190 214 206 212 216 224 C226 212 242 214 244 226 C246 238 236 248 216 262 Z", bridge: "M244 228 Q256 222 268 228", h: 12, arm: 188 },
+  visera: { n: ["Visera", "Shield"], wide: true, dark: true, lens: "M176 222 Q256 208 336 222 L334 240 Q328 262 300 260 Q272 258 262 246 Q256 240 250 246 Q240 258 212 260 Q184 262 178 240 Z", arm: 177 },
   monoculo: { n: ["Monóculo", "Monocle"], single: true, lens: "M216 212 C229 212 238 222 238 235 C238 248 229 257 216 257 C203 257 194 248 194 235 C194 222 203 212 216 212 Z", arm: 0 },
 };
 

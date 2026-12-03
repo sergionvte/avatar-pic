@@ -29,11 +29,17 @@ function drawGlasses(c, g, T) {
     let m = g.dark ? c.path(g.lens, c.ink, { noStroke: true }) + c.line("M200 226 L210 220 M198 236 L216 222", { sw: 0.7, color: PAPER })
       : c.line("M202 224 L209 219", { sw: 0.5, opacity: 0.6 });
     if (g.top) m += c.line(g.lens, { sw: 0.8 }) + c.frame(g.top, 1.2);
-    else m += c.frame(g.lens);
+    else m += c.frame(g.lens, g.k || 1);
     return `<g transform="${lensT}">${m}</g>`;
   };
+  // One piece across both eyes (shield): follows the eye height only.
+  if (g.wide) {
+    const arm = c.line(`M${g.arm} 226 L${256 - c.w + 2} 224`, { sw: 1.3 });
+    return `<g transform="translate(0 ${T.fy})">${arm}${c.mirror(arm)}${c.path(g.lens, c.ink, { sw: 0.8 })}`
+      + `${c.line("M196 228 L212 220 M200 240 L224 222", { sw: 0.7, color: PAPER })}</g>`;
+  }
   const armX = 216 - T.gap + (g.arm - 216) * T.gs;
-  const arm = g.arm ? c.line(`M${armX.toFixed(1)} ${(228 + T.fy).toFixed(1)} L${256 - c.w + 2} 224`, { sw: 1.3 }) : "";
+  const arm = g.arm ? c.line(`M${armX.toFixed(1)} ${((g.armY || 228) + T.fy).toFixed(1)} L${256 - c.w + 2} 224`, { sw: 1.3 }) : "";
   if (g.single) return lens() + c.line(`M${(216 - T.gap).toFixed(1)} ${(236 + T.fy + 23 * T.gs).toFixed(1)} C200 300 214 330 232 350`, { sw: 0.5, dash: "2 4" });
   // half-gap between the lenses' inner edges, before (h) and after the eye traits
   const h2 = g.h + T.gap - (T.gs - 1) * (40 - g.h);
