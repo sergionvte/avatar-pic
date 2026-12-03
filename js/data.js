@@ -53,7 +53,7 @@ const COLOR_FIELDS = {
 
 // Crops (viewBox) for the option thumbnails of each group.
 const CROPS = {
-  face: "86 70 340 320", hair: "56 6 400 400", hat: "56 6 400 300", eyes: "184 196 144 72", brows: "184 182 144 72",
+  face: "86 70 340 320", hair: "56 46 400 400", hat: "56 46 400 290", eyes: "184 196 144 72", brows: "184 182 144 72",
   nose: "216 228 80 64", mouth: "212 272 88 64", freckles: "180 236 152 76", blush: "180 236 152 76",
   beard: "146 226 220 220", mustache: "212 262 88 64", glasses: "150 186 212 106", earrings: "116 196 280 120",
   shirt: "56 290 400 222", deco: "0 0 512 512",

@@ -13,7 +13,10 @@ const ZOOM = 1.1;
 // A region in drawing coordinates → the same region in the zoomed frame (for thumbnail crops).
 function zoomBox(vb) {
   const [x, y, w, h] = vb.split(" ").map(Number);
-  return [256 + (x - 256) * ZOOM, 500 + (y - 500) * ZOOM, w * ZOOM, h * ZOOM].map((n) => +n.toFixed(1)).join(" ");
+  const box = [256 + (x - 256) * ZOOM, 500 + (y - 500) * ZOOM, w * ZOOM, h * ZOOM];
+  box[0] = Math.max(0, Math.min(512 - box[2], box[0])); // keep the crop inside the canvas
+  box[1] = Math.max(0, Math.min(512 - box[3], box[1]));
+  return box.map((n) => +n.toFixed(1)).join(" ");
 }
 
 // ---------- avatar renderer ----------
