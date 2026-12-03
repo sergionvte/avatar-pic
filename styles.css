@@ -95,12 +95,15 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 /* The avatar: an inline SVG, square, with a soft shadow like a print on the desk. */
 /* Avatar SVGs carry their own paint: undo the icon defaults above (svg { stroke: currentColor … }). */
 svg.av { width: auto; height: auto; fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; stroke-linejoin: miter; }
-.avatar { position: relative; display: block; }
-.avatar svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 18px 26px rgba(10, 12, 40, 0.28)); }
-.avatar.is-profile svg { clip-path: circle(50%); filter: none; }
+/* Shadow as box-shadow on the frame (a CSS filter over the SVG repaints the whole drawing: slow on phones). */
+.avatar { position: relative; display: block; box-shadow: 0 18px 26px -8px rgba(10, 12, 40, 0.3); }
+.avatar[data-shape="redondeado"] { border-radius: 14.06%; }
+.avatar[data-shape="circulo"] { border-radius: 50%; }
+.avatar svg { display: block; width: 100%; height: 100%; }
+.avatar.is-profile { box-shadow: none; }
+.avatar.is-profile svg { clip-path: circle(50%); }
 .avatar.is-profile::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 4px var(--surface), 0 0 0 5px var(--line-strong), 0 18px 40px -16px rgba(10, 12, 40, 0.45); pointer-events: none; }
-.avatar.is-transparent { background: repeating-conic-gradient(var(--surface-3) 0 25%, var(--surface) 0 50%) 50% / 22px 22px; border-radius: 12px; }
-.avatar.is-transparent svg { filter: none; }
+.avatar.is-transparent { background: repeating-conic-gradient(var(--surface-3) 0 25%, var(--surface) 0 50%) 50% / 22px 22px; border-radius: 12px; box-shadow: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---- panel ---- */

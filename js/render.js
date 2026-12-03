@@ -108,7 +108,11 @@ function renderAvatar(st, opt = {}) {
     // background decorations: a touch darker than the background (lighter on dark backgrounds)
     shade: (hex, amt) => shade(hex, isHex(hex) && luma(hex) < 0.35 ? -amt * 2 : amt),
     // pattern colour: the background darker by amt × the chosen strength
-    dk: (amt) => c.shade(st.bg, -Math.min(0.6, amt * (DECO_STRENGTH[st.decoStrength] || DECO_STRENGTH.suave).k)),
+    // or, with a chosen pattern colour, that colour blended over the background by the strength
+    dk: (amt) => {
+      const ds = DECO_STRENGTH[st.decoStrength] || DECO_STRENGTH.suave;
+      return isHex(st.decoColor) && isHex(st.bg) ? mix(st.bg, st.decoColor, ds.mix) : c.shade(st.bg, -Math.min(0.6, amt * ds.k));
+    },
     // A shape filled with `fill` (a colour, "none" or a pattern url) and outlined in ink.
     path(d, fill, o = {}) {
       const strokeAttr = o.noStroke ? 'stroke="none"' : `stroke="${o.color || ink}" stroke-width="${fmt(sw * (o.sw || 1))}"`;
@@ -223,10 +227,12 @@ function renderAvatar(st, opt = {}) {
 
   // ---- filters ----
   const seed = Math.abs(Math.round(+st.seed || 0)) % 997;
-  const rough = stroke.rough * ((st.wobble ?? 50) / 50);
+  // The wobble filter is the costliest part to paint (worst on phones). Below ~1.2 units it can't be
+  // seen, so the clean stroke at its default skips it, and thumbnails never carry it.
+  const rough = opt.thumb ? 0 : stroke.rough * ((st.wobble ?? 50) / 50);
   const fBox = 'filterUnits="userSpaceOnUse" x="-20" y="-20" width="552" height="552"';
   const fr = id("r"), fg = id("g"), fp = id("p");
-  if (rough > 0.05) {
+  if (rough > 1.2) {
     defs.push(`<filter id="${fr}" ${fBox}><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="${fmt(rough)}" xChannelSelector="R" yChannelSelector="G"/></filter>`);
   }
   const ghost = stroke.ghost && !opt.thumb;
@@ -246,7 +252,7 @@ function renderAvatar(st, opt = {}) {
 
   let bg = "";
   if (!opt.transparent) bg = `<rect width="512" height="512" fill="${st.bg}"/>` + pick(DECOS, st.deco).draw(c);
-  const roughAttr = rough > 0.05 ? ` filter="url(#${fr})"` : "";
+  const roughAttr = rough > 1.2 ? ` filter="url(#${fr})"` : "";
   const body = `<g stroke-linecap="round" stroke-linejoin="round">`
     + (ghost ? `<g filter="url(#${fg})" opacity="0.3">${art}</g>` : "")
     + `<g${roughAttr}>${art}</g></g>`;

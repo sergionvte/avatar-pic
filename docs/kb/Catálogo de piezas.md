@@ -30,6 +30,7 @@ La clave del estado está entre paréntesis. La fuente de verdad es `js/parts.js
 | Prenda (`shirt`) | camiseta, rayas, cuello V, sudadera, camisa, cuadros, cuello alto, saco, overol, polo, chamarra, blusa, hawaiana, sin mangas, chaleco |
 | Decoración (`deco`) | liso, círculo, mancha, arco, marco, garabato, puntos, lunares, medio tono, rayas, diagonales cruzadas, cuadrícula, cuadros, ondas, zigzag, rayos, destellos, corazones, confeti, nubes |
 | Intensidad del patrón (`decoStrength`) | suave, media, fuerte (`DECO_STRENGTH` en `js/data.js`) |
+| Color del patrón (`decoColor`) | automático (`""`), `DECO_COLORS` (blanco, negro, amarillo, coral, rosa, lila, azul, turquesa, verde, arena) o cualquiera con el selector. Pinta patrones y mancha. |
 
 Tonos (`hairTone`, `beardTone`, `hatTone`, `shirtTone`): negro, rayado, punteado, blanco. `beardTone: ""` = igual que el pelo.
 Proporciones (`TRAITS` en `js/data.js`, `[mín, máx, defecto, dispersión]`): `tilt`, `eyeGap`, `eyeSize`, `featY`, `noseSize`, `mouthW`, `faceW` (ancho de la cara), `faceH` (largo).

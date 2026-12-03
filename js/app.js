@@ -25,7 +25,7 @@
     { tab: "clothes", key: "shirt" }, { tab: "clothes", key: "shirtTone", kind: "tone" },
   ];
   // Fields whose first swatch means "automatic" (stored as "").
-  const AUTO = { beardTone: "sameAsHair" };
+  const AUTO = { beardTone: "sameAsHair", decoColor: "autoDeco" };
 
   // ---------- state ----------
   const APP_DEFAULTS = { tab: "face", profile: false, transparent: false, exportSize: 1024, locks: {} };
@@ -46,7 +46,7 @@
   function sanitize(s) {
     if (s.lines === "hoyuelos") { s.lines = "ninguna"; if (!s.dimples || s.dimples === "ninguno") s.dimples = "sonrisa"; } // dimples got their own group
     for (const [key, cat] of Object.entries(CATALOG)) if (!(s[key] in cat)) s[key] = DEFAULT_AVATAR[key];
-    for (const key of Object.keys(COLOR_FIELDS)) if (!isHex(s[key])) s[key] = DEFAULT_AVATAR[key];
+    for (const key of Object.keys(COLOR_FIELDS)) if (!isHex(s[key]) && !(key in AUTO && s[key] === "")) s[key] = DEFAULT_AVATAR[key];
     for (const key of TONE_FIELDS) if (!(s[key] in TONES) && !(key in AUTO && s[key] === "")) s[key] = DEFAULT_AVATAR[key];
     for (const key of Object.keys(TRAITS)) s[key] = Math.round(clampTrait(key, s[key] ?? TRAITS[key][2]));
     if (!(s.gaze in GAZES)) s.gaze = DEFAULT_AVATAR.gaze;
@@ -88,6 +88,7 @@
     preview.innerHTML = renderAvatar(state, { uid: "main" });
     preview.classList.toggle("is-profile", state.profile);
     preview.classList.toggle("is-transparent", state.transparent);
+    preview.dataset.shape = state.shape;
     $("meta").textContent = t("meta", state.exportSize, state.transparent);
     syncVisibility();
     scheduleThumbs();
@@ -103,21 +104,33 @@
     const run = () => { thumbsFrame = requestAnimationFrame(drawThumbs); };
     if (delay) thumbsTimer = setTimeout(run, delay); else run();
   }
+  // Tiles are drawn only when on (or near) screen, and in slices of ~10 ms so taps stay responsive.
+  const thumbIO = new IntersectionObserver((entries) => {
+    let any = false;
+    for (const e of entries) { e.target._near = e.isIntersecting; any = any || e.isIntersecting; }
+    if (any) scheduleThumbs();
+  }, { rootMargin: "600px 0px" });
+  const THUMB_IGNORE = ["wobble", "seed", "paper"]; // never visible in a thumbnail
+  const thumbSig = (st) => JSON.stringify(DESIGN_KEYS.filter((k) => !THUMB_IGNORE.includes(k)).map((k) => st[k]));
   function drawThumbs() {
+    const t0 = performance.now();
     for (const fs of document.querySelectorAll("fieldset[data-parts]")) {
       if (fs.hidden) continue;
       const key = fs.dataset.parts;
       const vb = key === "deco" ? "0 0 512 512" : zoomBox(CROPS[key]);
       for (const tile of fs.querySelectorAll(".tile")) {
+        if (!tile._observed) { tile._observed = true; thumbIO.observe(tile); }
+        if (!tile._near) continue; // drawn when scrolled into view
         const id = tile.dataset.id;
         // Straight head so the fixed crops frame each feature.
         const st = Object.assign({}, state, { [key]: key === "hairVar" ? +id : id, tilt: 0, zoom: DEFAULT_AVATAR.zoom });
         if (key === "deco") st.paper = false;
         if (key === "ears" || key === "earrings") Object.assign(st, { hair: "calvo", hat: "ninguno", extra: "ninguno" }); // long hair would hide them
-        const sig = JSON.stringify(designState(st)) + vb;
+        const sig = thumbSig(st) + vb;
         if (tile._sig === sig) continue; // unchanged: keep the drawing
         tile._sig = sig;
         tile.querySelector(".art").innerHTML = renderAvatar(st, { uid: `t-${key}-${id}`, viewBox: vb, thumb: true });
+        if (performance.now() - t0 > 10) { scheduleThumbs(); return; } // continue next frame
       }
     }
   }
@@ -322,6 +335,7 @@
     set("hatTone", rnd(ids(TONES)));
     set("shirtTone", wpick([["blanco", 4], ["negro", 2], ["rayado", 0.8], ["puntos", 0.6]]));
     set("bg", Math.random() < 0.5 ? "#FFFFFF" : rnd(BGS.slice(0, -1)));
+    set("decoColor", Math.random() < 0.75 ? "" : rnd(DECO_COLORS));
   }
   function randomAvatar() {
     const s = Object.assign({}, state);

@@ -29,11 +29,12 @@ graph LR
 - **Extras con `t`:** `"mouth"` (palillo) sigue a la boca; `"nose"` (arete en la nariz) sigue a la nariz.
 - **Mirada:** `c.gx`/`c.gy` desplazan las pupilas; en el lado reflejado se invierte `gx` para que ambos ojos miren igual.
 - El sombrero define `mask: [x0, x1, y]`: oculta el pelo dentro de la copa. Con sombreros anchos (máscara de más de 180 px) se dibujan patillas de pelo bajo el ala (`hatSideburns`), así el pelo corto no desaparece; no aplica a calvo ni rapado.
-- **Fondo:** los patrones (`DECOS`) usan `c.dk(amt)`: el color de fondo oscurecido `amt × intensidad` (suave 1, media 1.8, fuerte 2.8; tope 0.6). En fondos oscuros se aclara. Helpers: `smoothClosed()` (curva cerrada suave, para la mancha), `jitter()` (un elemento por celda, movido al azar estable, para destellos, corazones y confeti).
+- **Fondo:** los patrones (`DECOS`) usan `c.dk(amt)`. En automático (`decoColor: ""`) es el color de fondo oscurecido `amt × intensidad` (suave 1, media 1.8, fuerte 2.8; tope 0.6), y en fondos oscuros se aclara. Con un color elegido (`decoColor`), es ese color mezclado sobre el fondo según la intensidad (`mix`: 0.45, 0.75, 1). Helpers: `smoothClosed()` (curva cerrada suave, para la mancha), `jitter()` (un elemento por celda, movido al azar estable, para destellos, corazones y confeti).
 - Las piezas simétricas se dibujan solo del lado izquierdo (`left`) y se reflejan con `c.mirror()`. Si el lado derecho es distinto (guiño), la pieza trae `right`.
 - Las barbas se recortan con la silueta de la cara (`c.clip(c.faceD)`), así su borde exterior es la mandíbula.
 - **Trazos (`STROKES`):** `limpio` (por defecto, estilo Notion: grueso, casi sin temblor), `tinta`, `boceto` (con fantasma).
-- **Trazo a mano:** todo el dibujo pasa por `feTurbulence + feDisplacementMap`. En el trazo de lápiz, una copia "fantasma" con otra semilla y opacidad 0.32 asoma por los bordes. La textura de papel es ruido encima de todo.
+- **Rendimiento (celular):** el filtro de trazo a mano es lo más caro de pintar. Solo se aplica si el desplazamiento pasa de 1.2 (no se nota por debajo, así que "Limpio" con su temblor por defecto va sin filtro) y nunca en miniaturas. Las miniaturas se dibujan solo cuando están en pantalla o cerca (`IntersectionObserver`, 600 px de margen), en tandas de ~10 ms por cuadro, y no se redibujan si solo cambió algo que no se ve en ellas (temblor, semilla, papel). La sombra de la vista previa es `box-shadow` del marco (`data-shape`), no un `filter` CSS sobre el SVG.
+- **Trazo a mano:** el dibujo pasa por `feTurbulence + feDisplacementMap`. En el trazo de lápiz, una copia "fantasma" con otra semilla y opacidad 0.32 asoma por los bordes. La textura de papel es ruido encima de todo.
 - Los IDs de `defs` llevan prefijo `uid`, porque en la página conviven muchos SVG (vista previa, miniaturas, favoritos).
 
 ## Contexto de dibujo `c`

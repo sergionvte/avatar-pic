@@ -13,4 +13,5 @@ tags: [avatar-pic, pendientes]
 - [x] 14 patrones de fondo nuevos, 6 colores más e intensidad del patrón.
 - [x] Arrugas/ojeras, cicatriz, audífonos, bufanda, rastas (rediseño B/N).
 - [ ] Gestos tipo Tapet en la vista previa (deslizar = Sorpréndeme), si se piden.
-- [ ] Rendimiento con muchos favoritos: cada miniatura lleva su filtro. Si se siente lento, dibujarlas sin filtro.
+- [x] Rendimiento en celular (miniaturas sin filtro, perezosas y por tandas).
+- [ ] Probar en un iPhone real la fluidez al deslizar los controles de proporciones.

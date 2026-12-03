@@ -7,11 +7,14 @@ const INKS = ["#1A1A1A", "#4A4A52", "#5B3A29", "#22336B"];
 const BGS = ["#FFFFFF", "#F4F1EA", "#F6E7CB", "#FFE7A3", "#FFC9B0", "#F9D9D0", "#F7D6E0", "#E5DAF5", "#C9C3F0", "#D6E4F7",
   "#B9D7F5", "#D3EEF0", "#D8F0DC", "#BFE3C6", "#EEF2C9", "#E3DED4", "#2B3A55", "#1A1A1A"];
 // How visible the background pattern is (multiplies how far it darkens the background).
+// k: how far "auto" darkens the background · mix: how far a chosen pattern colour shows over it.
 const DECO_STRENGTH = {
-  suave: { n: ["Suave", "Soft"], k: 1 },
-  media: { n: ["Media", "Medium"], k: 1.8 },
-  fuerte: { n: ["Fuerte", "Strong"], k: 2.8 },
+  suave: { n: ["Suave", "Soft"], k: 1, mix: 0.45 },
+  media: { n: ["Media", "Medium"], k: 1.8, mix: 0.75 },
+  fuerte: { n: ["Fuerte", "Strong"], k: 2.8, mix: 1 },
 };
+// Pattern / blob colours ("" = automatic: the background a touch darker).
+const DECO_COLORS = ["#FFFFFF", "#1A1A1A", "#F6C453", "#F28C6B", "#F2A7C3", "#B8A4F0", "#7FB3F0", "#7DD3C0", "#9BD48A", "#C9BFA8"];
 const TONES = {
   negro: { n: ["Negro", "Black"] },
   rayado: { n: ["Rayado", "Hatched"] },
@@ -59,12 +62,12 @@ const DEFAULT_AVATAR = {
   glasses: "redondos", hat: "ninguno", hatTone: "negro", extra: "ninguno", earrings: "ninguno",
   shirt: "rayas", shirtTone: "blanco",
   stroke: "limpio", ink: "#1A1A1A", wobble: 50, weight: 50, shading: false,
-  shape: "redondeado", zoom: 110, bg: "#FFFFFF", deco: "ninguno", decoStrength: "suave", paper: false, seed: 3,
+  shape: "redondeado", zoom: 110, bg: "#FFFFFF", deco: "ninguno", decoStrength: "suave", decoColor: "", paper: false, seed: 3,
 };
 const DESIGN_KEYS = Object.keys(DEFAULT_AVATAR);
 
 // Colour fields (background and line only): key → swatches; the native picker allows any other.
-const COLOR_FIELDS = { bg: BGS, ink: INKS };
+const COLOR_FIELDS = { bg: BGS, ink: INKS, decoColor: DECO_COLORS };
 // Ink tone fields. beardTone "" = same as the hair.
 const TONE_FIELDS = ["hairTone", "beardTone", "hatTone", "shirtTone"];
 
@@ -82,5 +85,5 @@ const LOCKS = {
   freckles: ["freckles"], blush: ["blush"], dimples: ["dimples"], traits: Object.keys(TRAITS),
   hair: ["hair", "hairVar"], hairTone: ["hairTone"], beard: ["beard"], mustache: ["mustache"], beardTone: ["beardTone"],
   glasses: ["glasses"], hat: ["hat"], hatTone: ["hatTone"], extra: ["extra"], earrings: ["earrings"],
-  shirt: ["shirt"], shirtTone: ["shirtTone"], bg: ["bg", "deco", "decoStrength"],
+  shirt: ["shirt"], shirtTone: ["shirtTone"], bg: ["bg", "deco", "decoStrength", "decoColor"],
 };
