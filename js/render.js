@@ -113,7 +113,7 @@ function renderAvatar(st, opt = {}) {
       return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${fmt(w + sw * 1.6)}"/><path d="${d}" fill="none" stroke="${fill || c.hair}" stroke-width="${fmt(w)}"/>`;
     },
     // Glasses frame: a single thick ink line.
-    frame(d, k = 1) { return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${fmt(sw * k + 2.4)}"/>`; },
+    frame(d, k = 1) { return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${fmt(sw * k + 1.4)}"/>`; },
     mirror(m) { return m ? `<g transform="matrix(-1 0 0 1 512 0)">${m}</g>` : ""; },
     clip(d) { const i = id("c"); defs.push(`<clipPath id="${i}"><path d="${d}"/></clipPath>`); return `url(#${i})`; },
     // Transparent ink hatching / stippling (shadows, blush, stubble). k scales the spacing.

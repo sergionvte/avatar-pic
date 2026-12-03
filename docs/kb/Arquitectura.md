@@ -26,6 +26,7 @@ graph LR
 - El sombrero define `mask: [x0, x1, y]`: oculta el pelo dentro de la copa.
 - Las piezas simétricas se dibujan solo del lado izquierdo (`left`) y se reflejan con `c.mirror()`. Si el lado derecho es distinto (guiño), la pieza trae `right`.
 - Las barbas se recortan con la silueta de la cara (`c.clip(c.faceD)`), así su borde exterior es la mandíbula.
+- **Trazos (`STROKES`):** `limpio` (por defecto, estilo Notion: grueso, casi sin temblor), `tinta`, `boceto` (con fantasma).
 - **Trazo a mano:** todo el dibujo pasa por `feTurbulence + feDisplacementMap`. En el trazo de lápiz, una copia "fantasma" con otra semilla y opacidad 0.32 asoma por los bordes. La textura de papel es ruido encima de todo.
 - Los IDs de `defs` llevan prefijo `uid`, porque en la página conviven muchos SVG (vista previa, miniaturas, favoritos).
 

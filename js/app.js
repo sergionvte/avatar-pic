@@ -281,17 +281,17 @@
     const set = (k, v) => { if (!isLocked(k)) s[k] = v; };
     for (const k of Object.keys(TRAITS)) set(k, nearDefault(k));
     set("gaze", wpick([["centro", 3], ["izquierda", 1.5], ["derecha", 1.5], ["arriba", 0.6], ["abajo", 0.8]]));
-    set("hairTone", wpick([["negro", 4], ["rayado", 2], ["puntos", 1.5], ["blanco", 1.2]]));
+    set("hairTone", wpick([["negro", 7], ["rayado", 1], ["puntos", 0.8], ["blanco", 1.2]]));
     set("beardTone", Math.random() < 0.8 ? "" : rnd(ids(TONES)));
     set("hatTone", rnd(ids(TONES)));
-    set("shirtTone", wpick([["blanco", 3], ["negro", 2], ["rayado", 1.5], ["puntos", 1.2]]));
-    set("bg", Math.random() < 0.35 ? "#FFFFFF" : rnd(BGS.slice(0, -1)));
+    set("shirtTone", wpick([["blanco", 4], ["negro", 2], ["rayado", 0.8], ["puntos", 0.6]]));
+    set("bg", Math.random() < 0.5 ? "#FFFFFF" : rnd(BGS.slice(0, -1)));
   }
   function randomAvatar() {
     const s = Object.assign({}, state);
     const set = (k, v) => { if (!isLocked(k)) s[k] = v; };
     set("face", rnd(ids(FACES)));
-    set("eyes", wpick([["abiertos", 4], ["puntos", 2], ["grandes", 1.2], ["entrecerrados", 1.2], ["felices", 1.2], ["relajados", 1.5], ["pestanas", 1.5], ["sorprendidos", 0.6], ["dormidos", 0.5], ["guino", 0.8], ["cansados", 1]]));
+    set("eyes", wpick([["abiertos", 1.5], ["puntos", 6], ["grandes", 1.2], ["entrecerrados", 1.2], ["felices", 1.2], ["relajados", 1.5], ["pestanas", 1.5], ["sorprendidos", 0.6], ["dormidos", 0.5], ["guino", 0.8], ["cansados", 1]]));
     set("brows", wpick(ids(BROWS).map((id) => [id, id === "ninguna" ? 0.2 : id === "natural" ? 3 : id === "esceptica" ? 1.5 : 1])));
     set("nose", rnd(ids(NOSES)));
     set("mouth", wpick([["picara", 2], ["sonrisa", 3], ["risa", 1.5], ["ladeada", 1.5], ["neutral", 1.5], ["mueca", 0.6], ["silbido", 0.6], ["sorpresa", 0.5], ["lengua", 0.7], ["triste", 0.4], ["labios", 1], ["dientes", 0.8]]));
@@ -306,7 +306,7 @@
     set("extra", Math.random() < 0.6 ? "ninguno" : rnd(ids(EXTRAS).slice(1)));
     set("earrings", Math.random() < 0.7 ? "ninguno" : rnd(ids(EARRINGS).slice(1)));
     set("shirt", rnd(ids(SHIRTS)));
-    set("deco", rnd(ids(DECOS)));
+    set("deco", Math.random() < 0.6 ? "ninguno" : rnd(ids(DECOS).slice(1)));
     randomLook(s);
     s.seed = Math.floor(Math.random() * 997);
     return s;

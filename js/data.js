@@ -14,10 +14,11 @@ const TONES = {
 
 // ---------- drawing styles ----------
 // sw: line width · rough: displacement of the wobble · ghost: second offset pass (pencil sketch).
+// "limpio" is the house style: bold, even ink lines with only a hint of hand wobble.
 const STROKES = {
-  boceto: { n: ["Boceto", "Sketch"], sw: 2.5, rough: 3.2, ghost: true },
-  tinta: { n: ["Tinta", "Ink"], sw: 3.1, rough: 1.5, ghost: false },
-  linea: { n: ["Una línea", "One line"], sw: 2.3, rough: 0, ghost: false },
+  limpio: { n: ["Limpio", "Clean"], sw: 4.2, rough: 0.9, ghost: false },
+  tinta: { n: ["Tinta", "Ink"], sw: 3.4, rough: 1.8, ghost: false },
+  boceto: { n: ["Boceto", "Sketch"], sw: 2.6, rough: 3.2, ghost: true },
 };
 const SHAPES = {
   cuadrado: { n: ["Cuadrado", "Square"] },
@@ -41,14 +42,14 @@ const EXPORT_SIZES = [512, 1024, 2048];
 // ---------- design state ----------
 // Everything that defines an avatar (shared by favourites, recents and links).
 const DEFAULT_AVATAR = {
-  face: "ovalada", eyes: "abiertos", gaze: "derecha", brows: "esceptica", nose: "recta", mouth: "picara",
+  face: "ovalada", eyes: "puntos", gaze: "derecha", brows: "esceptica", nose: "recta", mouth: "picara",
   lines: "ninguna", freckles: "pocas", blush: "ninguno",
   tilt: 3, eyeGap: 2, eyeSize: 100, featY: 0, noseSize: 108, mouthW: 100,
   hair: "despeinado", hairTone: "negro", beard: "ninguna", mustache: "ninguno", beardTone: "",
   glasses: "redondos", hat: "ninguno", hatTone: "negro", extra: "ninguno", earrings: "ninguno",
   shirt: "rayas", shirtTone: "blanco",
-  stroke: "boceto", ink: "#1A1A1A", wobble: 50, weight: 50, shading: true,
-  shape: "redondeado", bg: "#FFFFFF", deco: "circulo", paper: true, seed: 3,
+  stroke: "limpio", ink: "#1A1A1A", wobble: 50, weight: 50, shading: false,
+  shape: "redondeado", bg: "#FFFFFF", deco: "ninguno", paper: false, seed: 3,
 };
 const DESIGN_KEYS = Object.keys(DEFAULT_AVATAR);
 
