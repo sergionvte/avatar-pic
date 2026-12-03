@@ -166,8 +166,14 @@ function renderAvatar(st, opt = {}) {
   const masked = (m) => m ? (hairMask ? `<g${hairMask}>${m}</g>` : m) : "";
 
   let headBack = "";
-  if (hair.back) headBack += hair.bigBack ? hair.back(c) : masked(hair.back(c));
-  else if (hair.front && !hair.noSkull) headBack += masked(c.ellipse(256, 182, 104, 88, c.hair, { noStroke: true }));
+  // Hair variant: c.hv for the drawing, plus an optional mirror / transform per layer.
+  const hvs = hair.vars || [];
+  c.hv = Math.max(0, Math.min(hvs.length - 1, Math.round(+st.hairVar || 0)));
+  const hv = hvs[c.hv] || {};
+  const hwrap = (m, t) => { if (!m) return ""; if (hv.mirror) m = c.mirror(m); return t ? g(t, m) : m; };
+  const hb = hair.back ? hwrap(hair.back(c), hv.tb) : "";
+  if ((!hb || hair.skullToo) && hair.front && !hair.noSkull) headBack += masked(c.ellipse(256, 182, 104, 88, c.hair, { noStroke: true }));
+  if (hb) headBack += hair.bigBack ? hb : masked(hb);
   headBack += EARS(c);
 
   let head = c.path(face.d, c.skin);
@@ -181,7 +187,7 @@ function renderAvatar(st, opt = {}) {
   head += sym(pick(EYES, st.eyes), eyeT);
   head += sym(pick(BROWS, st.brows), browT);
   head += sym(pick(EARRINGS, st.earrings));
-  if (hair.front) head += masked(hair.front(c));
+  if (hair.front) head += masked(hwrap(hair.front(c), hv.t));
   const glasses = pick(GLASSES, st.glasses);
   if (glasses.lens) head += drawGlasses(c, glasses, { gap, fy, gs: 1 + (es - 1) * 0.5 });
   if (hat.draw) head += hat.draw(c);

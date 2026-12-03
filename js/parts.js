@@ -32,21 +32,12 @@ function bumpy(pts, b, seed = 0) {
   }
   return d + " Z";
 }
-// One curl: a small spiral growing outwards, turned `rot` degrees.
-function spiral(c, x, y, r, rot, color, sw = 0.55) {
-  let d = "";
-  for (let i = 0; i <= 16; i++) {
-    const t = i / 16, a = (rot * Math.PI) / 180 + t * Math.PI * 1.8, rr = r * (0.2 + 0.8 * t);
-    d += `${i ? " L" : "M"}${(x + rr * Math.cos(a)).toFixed(1)} ${(y + rr * Math.sin(a)).toFixed(1)}`;
-  }
-  return c.line(d, { sw, color: color || c.hairLine });
-}
-// Curly fringe: a bumpy cap whose lower edge is a row of curls over the forehead, plus
-// a couple of loose ringlets on the skin. Solid inside: the outline alone reads as curls.
+// Curly fringe: a bumpy cap whose lower edge is a row of curls over the forehead.
+// Solid inside: the outline alone reads as curls.
 const CURLY_HAIRLINE = [[352, 228], [342, 198], [320, 176], [290, 166], [256, 163], [222, 166], [192, 176], [170, 198], [160, 228]];
 const curlyFront = (c, top) => {
   const outer = arcPoints(256, 180, 114, top, 206, -26, 15);
-  return c.path(bumpy(outer.concat(CURLY_HAIRLINE), 14), c.hair) + spiral(c, 238, 186, 6, 40, c.ink, 0.8) + spiral(c, 286, 182, 5, 220, c.ink, 0.8);
+  return c.path(bumpy(outer.concat(CURLY_HAIRLINE), 14), c.hair);
 };
 
 // ---------- face ----------
@@ -223,83 +214,158 @@ const LINES = {
 const capFront = "M152 214 C142 140 190 100 256 100 C322 100 370 140 360 214 C350 180 330 158 300 150 C270 142 242 142 212 150 C182 158 162 180 152 214 Z";
 const partFront = "M150 230 C140 140 192 94 256 94 C320 94 372 140 362 230 C354 190 338 160 300 142 C286 132 270 120 258 104 C244 120 226 132 212 140 C176 158 158 190 150 230 Z";
 const BUZZ = "M156 206 C150 138 192 100 256 100 C320 100 362 138 356 206 C346 176 330 158 300 150 C272 144 240 144 212 150 C182 158 166 176 156 206 Z";
+// Variants: each hairstyle lists its own (`vars`); the drawing reads the chosen one as c.hv.
+// A variant may also carry `mirror` (part on the other side), `t` (transform of the front) or
+// `tb` (transform of the back), applied by render.js.
+const V = (es, en, o = {}) => Object.assign({ n: [es, en] }, o);
+const sy = (base, k) => `translate(0 ${(base * (1 - k)).toFixed(1)}) scale(1 ${k})`; // stretch vertically, fixed at y = base
+const FRINGE = "M150 236 C140 140 190 94 256 94 C322 94 372 140 362 236 C358 210 354 192 348 182 L164 182 C158 192 154 210 150 236 Z";
+const FRINGE_LINES = "M190 182 L194 166 M222 182 L224 168 M256 182 L256 166 M290 182 L288 168 M322 182 L318 166 M200 120 C230 106 282 106 312 120";
+const SIDE_PART = "M150 222 C138 140 190 92 256 92 C326 92 374 140 362 222 C356 196 348 176 336 164 C300 150 250 140 214 128 C200 150 172 176 150 222 Z";
+const SIDE_PART_LINES = "M214 128 C220 112 230 102 244 96 M236 134 C270 122 310 128 340 150 M250 112 C280 104 320 116 346 140";
+const PART_LINES = "M258 106 C236 124 200 150 178 190 M258 106 C282 124 316 150 336 190 M258 106 C246 136 224 150 196 168";
+// Curly mass hanging to `bottom` (behind the head), traced clockwise for bumpy().
+const curlyBack = (bottom) => {
+  const right = bottom > 330 ? [[380, 262], [378, bottom - 34]] : [[380, 262]];
+  const left = bottom > 330 ? [[134, bottom - 34], [132, 262]] : [[132, 262]];
+  return bumpy(arcPoints(256, 186, 126, 104, 200, -20, 13).concat(right, [[352, bottom], [300, bottom - 8], [212, bottom - 8], [160, bottom]], left), 16, 3);
+};
+const PONYTAIL = "M318 128 C382 140 402 222 388 302 C380 348 356 384 330 396 C344 348 352 302 342 252 C336 212 322 180 300 150 Z";
+const MOHAWK_SPIKES = "M228 168 C222 140 226 108 232 70 L244 96 L250 54 L262 92 L272 58 L276 98 L288 76 C290 110 290 140 284 168 C268 160 244 160 228 168 Z";
+const MOHAWK_SMOOTH = "M230 168 C224 120 236 76 262 58 C284 74 292 120 284 168 C268 160 246 160 230 168 Z";
+
 const HAIRS = {
-  calvo: { n: ["Calvo", "Bald"], front: (c) => c.line("M206 136 Q218 128 232 126", { sw: 0.6 }), noSkull: true },
-  rapado: { n: ["Rapado", "Buzz"], noSkull: true, front: (c) => c.path(BUZZ, c.dots(), { sw: 0.7 }) },
-  despeinado: { n: ["Despeinado", "Messy"], front: (c) =>
+  calvo: { n: ["Calvo", "Bald"], noSkull: true,
+    vars: [V("Liso", "Smooth"), V("Con lados", "Side hair"), V("Con mechón", "Comb-over")],
+    front: (c) => {
+      let m = c.line("M206 136 Q218 128 232 126", { sw: 0.6 });
+      if (c.hv === 1) { const side = c.path("M158 238 C150 214 152 190 164 172 C174 180 178 198 176 220 Z", c.hair, { sw: 0.8 }); m += side + c.mirror(side); }
+      if (c.hv === 2) m += c.path("M210 140 C226 108 284 100 310 124 C290 116 254 118 222 146 Z", c.hair, { sw: 0.8 });
+      return m;
+    } },
+  rapado: { n: ["Rapado", "Buzz"], noSkull: true,
+    vars: [V("Parejo", "Even"), V("Con línea", "Shaved line"), V("Más tupido", "Thicker")],
+    front: (c) => c.path(BUZZ, c.dots(c.hv === 2 ? 0.65 : 1), { sw: 0.7 }) + (c.hv === 1 ? c.line("M184 158 L224 134", { sw: 1.4, color: PAPER }) : "") },
+  despeinado: { n: ["Despeinado", "Messy"],
+    vars: [V("Despeinado", "Messy"), V("Corto", "Short", { t: sy(214, 0.72) }), V("Al otro lado", "Other side", { mirror: true })],
+    front: (c) =>
       c.path("M150 214 C140 160 150 120 180 104 L170 84 L200 96 L206 70 L232 90 L250 62 L264 92 L292 70 L296 98 L330 84 L326 112 L360 110 L346 140 C362 166 364 192 360 214 C350 190 336 172 318 162 L300 176 L290 158 L268 172 L258 154 L236 168 L226 150 L206 166 L196 152 C178 170 162 188 150 214 Z", c.hair)
       + c.strands("M200 96 L214 130 M250 62 L250 110 M292 70 L282 116 M330 84 L310 128 M180 104 L196 136") },
-  corto: { n: ["Corto", "Short"], front: (c) =>
-      c.path("M150 214 C138 140 186 92 256 92 C330 92 376 138 362 214 C356 190 350 172 340 160 C310 168 262 166 222 146 C210 166 180 182 150 214 Z", c.hair)
-      + c.strands("M222 146 C232 128 248 112 270 104 M300 112 C320 122 334 140 340 160 M176 160 C190 130 210 112 236 104") },
-  rayaLado: { n: ["Raya de lado", "Side part"], front: (c) =>
-      c.path("M150 222 C138 140 190 92 256 92 C326 92 374 140 362 222 C356 196 348 176 336 164 C300 150 250 140 214 128 C200 150 172 176 150 222 Z", c.hair)
-      + c.strands("M214 128 C220 112 230 102 244 96 M236 134 C270 122 310 128 340 150 M250 112 C280 104 320 116 346 140") },
-  copete: { n: ["Copete", "Quiff"], front: (c) =>
+  corto: { n: ["Corto", "Short"],
+    vars: [V("Corto", "Short"), V("Al otro lado", "Other side", { mirror: true }), V("Casquete", "Bowl cut")],
+    front: (c) => c.hv === 2
+      ? c.path("M150 214 C138 140 186 92 256 92 C330 92 376 138 362 214 C358 196 352 182 344 174 L168 174 C160 182 154 196 150 214 Z", c.hair)
+        + c.strands("M194 174 L198 158 M232 174 L234 160 M270 174 L270 160 M308 174 L306 158")
+      : c.path("M150 214 C138 140 186 92 256 92 C330 92 376 138 362 214 C356 190 350 172 340 160 C310 168 262 166 222 146 C210 166 180 182 150 214 Z", c.hair)
+        + c.strands("M222 146 C232 128 248 112 270 104 M300 112 C320 122 334 140 340 160 M176 160 C190 130 210 112 236 104") },
+  rayaLado: { n: ["Raya de lado", "Side part"],
+    vars: [V("Izquierda", "Left"), V("Derecha", "Right", { mirror: true }), V("Con volumen", "Volume", { t: sy(222, 1.18) })],
+    front: (c) => c.path(SIDE_PART, c.hair) + c.strands(SIDE_PART_LINES) },
+  copete: { n: ["Copete", "Quiff"],
+    vars: [V("Copete", "Quiff"), V("Alto", "Tall", { t: sy(212, 1.1) }), V("Al otro lado", "Other side", { mirror: true })],
+    front: (c) =>
       c.path("M150 212 C140 154 160 96 226 82 C254 62 318 66 344 96 C368 124 368 176 360 212 C354 186 346 168 334 158 C300 160 256 156 220 148 C196 160 168 180 150 212 Z", c.hair)
       + c.strands("M226 82 C252 96 280 104 330 112 M206 112 C240 118 280 124 322 132 M240 70 C270 76 300 84 330 98") },
-  rizado: { n: ["Rizado", "Curly"], front: (c) => curlyFront(c, 98) },
+  rizado: { n: ["Rizado", "Curly"],
+    vars: [V("Corto", "Short"), V("Mediano", "Medium"), V("Largo", "Long")],
+    back: (c) => (c.hv ? c.path(curlyBack(c.hv === 1 ? 300 : 392), c.hair) : ""),
+    front: (c) => curlyFront(c, 98) },
   // bigBack: the hair puffs out around a hat instead of being hidden under it.
   afro: { n: ["Afro", "Afro"], bigBack: true,
+    vars: [V("Grande", "Big"), V("Mediano", "Medium"), V("Con banda", "Headband")],
     back: (c) => {
-      const n = 22, rim = arcPoints(256, 188, 146, 118, 90, 90 - (360 * (n - 1)) / n, n);
-      return c.path(bumpy(rim, 20, 7), c.hair);
+      const [rx, ry, cy] = c.hv === 1 ? [126, 102, 192] : [146, 118, 188];
+      const n = 22, rim = arcPoints(256, cy, rx, ry, 90, 90 - (360 * (n - 1)) / n, n);
+      return c.path(bumpy(rim, c.hv === 1 ? 16 : 20, 7), c.hair);
     },
-    front: (c) => curlyFront(c, 104) },
+    front: (c) => curlyFront(c, 104) + (c.hv === 2 ? c.tube("M150 198 C154 110 358 110 362 198", 12, PAPER) : "") },
   rastas: { n: ["Rastas", "Locs"],
+    vars: [V("Sueltas", "Loose"), V("Recogidas", "Up-do"), V("Cortas", "Short")],
     back: (c) => {
+      if (c.hv === 1) return "";
+      const end = c.hv === 2 ? 300 : 396;
       let m = "";
-      [134, 150, 166, 346, 362, 378, 182, 330].forEach((x, i) => { m += c.tube(`M${x} 160 C${x - 6} 250 ${x + 8} 320 ${x + (i % 2 ? 6 : -6)} ${396 - (i % 3) * 16}`, 15); });
+      [134, 150, 166, 346, 362, 378, 182, 330].forEach((x, i) => { m += c.tube(`M${x} 160 C${x - 6} ${160 + (end - 160) * 0.4} ${x + 8} ${160 + (end - 160) * 0.7} ${x + (i % 2 ? 6 : -6)} ${end - (i % 3) * 14}`, 15); });
       return m;
     },
-    front: (c) => c.path(capFront, c.hair) + c.tube("M170 156 C160 200 164 236 158 262", 15) + c.tube("M342 156 C352 200 348 236 354 262", 15)
-      + c.tube("M200 132 C186 160 180 186 178 204", 14) + c.strands("M212 150 C230 124 270 110 306 120 M240 112 L236 148 M276 112 L282 150") },
+    front: (c) => {
+      const top = c.hv === 1 ? c.circle(256, 84, 30, c.hair) + c.tube("M234 96 C230 66 282 66 278 96", 10) : "";
+      const side = c.hv === 1 ? "" : c.tube("M170 156 C160 200 164 236 158 262", 15) + c.tube("M342 156 C352 200 348 236 354 262", 15);
+      return top + c.path(capFront, c.hair) + side + c.tube("M200 132 C186 160 180 186 178 204", 14) + c.strands("M212 150 C230 124 270 110 306 120 M240 112 L236 148 M276 112 L282 150");
+    } },
   largo: { n: ["Largo lacio", "Long straight"],
+    vars: [V("Raya en medio", "Middle part"), V("Con fleco", "Fringe"), V("Raya de lado", "Side part")],
     back: (c) => c.path("M256 90 C332 90 374 136 370 214 C368 296 382 366 392 420 L120 420 C130 366 144 296 142 214 C138 136 180 90 256 90 Z", c.hair)
       + c.strands("M156 270 C152 320 156 370 162 412 M356 270 C360 320 356 370 350 412 M140 330 C140 360 136 390 132 414"),
-    front: (c) => c.path(partFront, c.hair) + c.strands("M258 106 C236 124 200 150 178 190 M258 106 C282 124 316 150 336 190 M258 106 C246 136 224 150 196 168") },
+    front: (c) => c.hv === 1 ? c.path(FRINGE, c.hair) + c.strands(FRINGE_LINES)
+      : c.hv === 2 ? c.path(SIDE_PART, c.hair) + c.strands(SIDE_PART_LINES)
+      : c.path(partFront, c.hair) + c.strands(PART_LINES) },
   ondulado: { n: ["Ondulado", "Wavy"],
+    vars: [V("Largo", "Long"), V("Mediano", "Medium", { tb: sy(88, 0.68) }), V("Con fleco", "Fringe")],
     back: (c) => c.path("M256 88 C336 88 378 140 372 214 C368 260 390 290 378 330 C368 362 394 392 384 426 L128 426 C118 392 144 362 134 330 C122 290 144 260 140 214 C134 140 176 88 256 88 Z", c.hair)
       + c.strands("M150 260 C140 290 158 320 146 350 C138 380 156 400 148 420 M362 260 C372 290 354 320 366 350 C374 380 356 400 364 420"),
-    front: (c) => c.path("M148 252 C136 150 186 92 256 92 C328 92 376 146 364 252 C360 212 352 182 332 160 C300 150 268 140 236 122 C220 160 182 192 148 252 Z", c.hair)
-      + c.strands("M236 122 C226 150 196 178 170 214 M262 110 C290 126 320 138 340 160 M246 106 C276 120 304 130 330 140") },
+    front: (c) => c.hv === 2 ? c.path(FRINGE, c.hair) + c.strands(FRINGE_LINES)
+      : c.path("M148 252 C136 150 186 92 256 92 C328 92 376 146 364 252 C360 212 352 182 332 160 C300 150 268 140 236 122 C220 160 182 192 148 252 Z", c.hair)
+        + c.strands("M236 122 C226 150 196 178 170 214 M262 110 C290 126 320 138 340 160 M246 106 C276 120 304 130 330 140") },
   bob: { n: ["Bob", "Bob"],
-    back: (c) => c.path("M256 92 C338 92 374 146 370 236 C368 290 374 322 362 338 C330 344 182 344 150 338 C138 322 144 290 142 236 C138 146 174 92 256 92 Z", c.hair),
-    front: (c) => c.path("M150 236 C140 140 190 94 256 94 C322 94 372 140 362 236 C358 210 354 192 348 182 L164 182 C158 192 154 210 150 236 Z", c.hair)
-      + c.strands("M190 182 L194 166 M222 182 L224 168 M256 182 L256 166 M290 182 L288 168 M322 182 L318 166 M200 120 C230 106 282 106 312 120") },
-  chongo: { n: ["Chongo", "Bun"], front: (c) =>
-      c.circle(256, 82, 34, c.hair) + c.curl(256, 82, 14)
-      + c.path(capFront, c.hair) + c.strands("M212 150 C220 126 236 112 250 106 M300 150 C292 126 276 112 262 106 M180 170 C190 140 212 120 236 110") },
+    vars: [V("Con fleco", "Fringe"), V("Raya en medio", "Middle part"), V("Asimétrico", "Asymmetric")],
+    back: (c) => c.path(c.hv === 2
+      ? "M256 92 C338 92 374 146 370 236 C370 300 382 352 376 384 C346 388 318 352 300 338 L182 338 C150 344 138 322 142 236 C138 146 174 92 256 92 Z"
+      : "M256 92 C338 92 374 146 370 236 C368 290 374 322 362 338 C330 344 182 344 150 338 C138 322 144 290 142 236 C138 146 174 92 256 92 Z", c.hair),
+    front: (c) => c.hv === 1 ? c.path(partFront, c.hair) + c.strands(PART_LINES)
+      : c.hv === 2 ? c.path(SIDE_PART, c.hair) + c.strands(SIDE_PART_LINES)
+      : c.path(FRINGE, c.hair) + c.strands(FRINGE_LINES) },
+  chongo: { n: ["Chongo", "Bun"], skullToo: true,
+    vars: [V("Alto", "High"), V("Dos chongos", "Space buns"), V("Bajo", "Low")],
+    back: (c) => (c.hv === 2 ? c.circle(350, 252, 28, c.hair) : ""),
+    front: (c) => (c.hv === 0 ? c.circle(256, 82, 34, c.hair) : c.hv === 1 ? c.circle(178, 108, 27, c.hair) + c.circle(334, 108, 27, c.hair) : "")
+      + c.path(c.hv === 1 ? partFront : capFront, c.hair) + c.strands("M212 150 C220 126 236 112 250 106 M300 150 C292 126 276 112 262 106 M180 170 C190 140 212 120 236 110") },
   coleta: { n: ["Cola de caballo", "Ponytail"],
-    back: (c) => c.path("M318 128 C382 140 402 222 388 302 C380 348 356 384 330 396 C344 348 352 302 342 252 C336 212 322 180 300 150 Z", c.hair)
-      + c.strands("M340 170 C368 210 372 270 360 340 M326 190 C350 230 352 290 344 350"),
-    front: (c) => c.path(capFront, c.hair) + c.strands("M212 150 C230 124 270 110 320 128 M190 168 C210 136 250 118 300 120") },
-  mohicano: { n: ["Mohicano", "Mohawk"], noSkull: true, front: (c) =>
-      c.path(BUZZ, c.dots(), { noStroke: true })
-      + c.path("M228 168 C222 140 226 108 232 70 L244 96 L250 54 L262 92 L272 58 L276 98 L288 76 C290 110 290 140 284 168 C268 160 244 160 228 168 Z", c.hair)
-      + c.strands("M256 160 L256 90 M242 160 L240 100 M270 160 L274 100") },
-  picos: { n: ["Picos", "Spiky"], front: (c) =>
+    vars: [V("Derecha", "Right"), V("Izquierda", "Left", { mirror: true }), V("Dos coletas", "Pigtails")],
+    back: (c) => {
+      const tail = c.path(PONYTAIL, c.hair) + c.strands("M340 170 C368 210 372 270 360 340 M326 190 C350 230 352 290 344 350");
+      return c.hv === 2 ? tail + c.mirror(tail) : tail;
+    },
+    front: (c) => c.path(c.hv === 2 ? partFront : capFront, c.hair) + c.strands(c.hv === 2 ? PART_LINES : "M212 150 C230 124 270 110 320 128 M190 168 C210 136 250 118 300 120") },
+  mohicano: { n: ["Mohicano", "Mohawk"], noSkull: true,
+    vars: [V("Picos", "Spikes"), V("Liso", "Smooth"), V("Corto", "Short")],
+    front: (c) => {
+      const fin = c.hv === 1 ? c.path(MOHAWK_SMOOTH, c.hair) + c.strands("M256 160 C252 120 256 90 262 66")
+        : c.path(MOHAWK_SPIKES, c.hair) + c.strands("M256 160 L256 90 M242 160 L240 100 M270 160 L274 100");
+      return c.path(BUZZ, c.dots(), { noStroke: true }) + (c.hv === 2 ? `<g transform="${sy(168, 0.6)}">${fin}</g>` : fin);
+    } },
+  picos: { n: ["Picos", "Spiky"],
+    vars: [V("Picos", "Spiky"), V("Cortos", "Short", { t: sy(214, 0.75) })],
+    front: (c) =>
       c.path("M150 214 C144 170 150 140 160 128 L150 100 L186 110 L190 72 L222 96 L240 56 L264 90 L290 60 L300 98 L336 80 L332 116 L366 116 L352 148 C362 170 364 192 360 214 C350 186 336 166 316 156 C280 166 230 164 196 152 C176 166 160 186 150 214 Z", c.hair)
       + c.strands("M196 152 L204 118 M240 154 L244 102 M280 156 L286 104 M316 156 L322 118") },
-  trenzas: { n: ["Trenzas", "Braids"], front: (c) => {
-      let m = c.path("M152 222 C142 140 192 96 256 96 C320 96 370 140 360 222 C352 186 336 158 300 142 C286 132 270 120 258 104 C244 120 226 132 212 140 C176 158 160 186 152 222 Z", c.hair)
+  trenzas: { n: ["Trenzas", "Braids"],
+    vars: [V("Dos trenzas", "Two braids"), V("Una trenza", "One braid"), V("Cortas", "Short")],
+    front: (c) => {
+      const m = c.path("M152 222 C142 140 192 96 256 96 C320 96 370 140 360 222 C352 186 336 158 300 142 C286 132 270 120 258 104 C244 120 226 132 212 140 C176 158 160 186 152 222 Z", c.hair)
         + c.strands("M258 106 C236 124 204 148 182 180 M258 106 C282 124 312 148 334 180");
+      const end = c.hv === 2 ? 304 : 380;
       const braid = (x) => {
         let b = "";
-        for (let y = 226; y <= 380; y += 26) b += c.ellipse(x, y, 15, 17, c.hair) + c.strands(`M${x - 8} ${y - 4} Q${x} ${y + 4} ${x + 8} ${y - 4}`);
-        return b + c.path(`M${x - 7} 396 L${x + 7} 396 L${x + 6} 404 L${x - 6} 404 Z`, PAPER) + c.path(`M${x - 8} 404 L${x - 12} 428 L${x + 12} 428 L${x + 8} 404 Z`, c.hair);
+        for (let y = 226; y <= end; y += 26) b += c.ellipse(x, y, 15, 17, c.hair) + c.strands(`M${x - 8} ${y - 4} Q${x} ${y + 4} ${x + 8} ${y - 4}`);
+        const t = end + 16;
+        return b + c.path(`M${x - 7} ${t} L${x + 7} ${t} L${x + 6} ${t + 8} L${x - 6} ${t + 8} Z`, PAPER) + c.path(`M${x - 8} ${t + 8} L${x - 12} ${t + 32} L${x + 12} ${t + 32} L${x + 8} ${t + 8} Z`, c.hair);
       };
-      return m + braid(142) + braid(370);
+      return m + (c.hv === 1 ? "" : braid(142)) + braid(370);
     } },
   flequillo: { n: ["Flequillo de lado", "Side fringe"],
-    back: (c) => c.path("M256 96 C330 96 372 146 368 240 C366 280 370 302 360 312 L152 312 C142 302 146 280 144 240 C140 146 182 96 256 96 Z", c.hair),
+    vars: [V("Izquierda", "Left"), V("Derecha", "Right", { mirror: true }), V("Corto", "Short")],
+    back: (c) => (c.hv === 2 ? "" : c.path("M256 96 C330 96 372 146 368 240 C366 280 370 302 360 312 L152 312 C142 302 146 280 144 240 C140 146 182 96 256 96 Z", c.hair)),
     front: (c) => c.path("M148 236 C138 136 194 92 262 94 C330 96 372 140 362 230 C356 200 348 180 336 166 C304 198 252 222 184 246 C186 216 194 194 208 176 C182 188 160 210 148 236 Z", c.hair)
       + c.strands("M336 166 C300 190 256 206 214 222 M320 140 C290 170 250 188 206 200 M300 110 C260 130 230 150 208 176") },
   mediano: { n: ["Melena", "Shoulder"],
+    vars: [V("Melena", "Shoulder"), V("Con fleco", "Fringe"), V("Raya en medio", "Middle part")],
     back: (c) => c.path("M256 90 C334 90 374 140 370 220 C368 286 378 330 372 372 C340 382 300 372 290 360 L222 360 C212 372 172 382 140 372 C134 330 144 286 142 220 C138 140 178 90 256 90 Z", c.hair)
       + c.strands("M160 280 C158 320 160 350 154 372 M352 280 C354 320 352 350 358 372"),
-    front: (c) => c.path("M150 244 C140 140 192 94 256 94 C320 94 372 140 362 244 C356 200 344 168 320 150 C300 162 270 160 244 140 C226 160 196 170 176 166 C162 186 154 212 150 244 Z", c.hair)
-      + c.strands("M244 140 C236 120 240 104 256 96 M320 150 C310 128 296 112 276 102") },
+    front: (c) => c.hv === 1 ? c.path(FRINGE, c.hair) + c.strands(FRINGE_LINES)
+      : c.hv === 2 ? c.path(partFront, c.hair) + c.strands(PART_LINES)
+      : c.path("M150 244 C140 140 192 94 256 94 C320 94 372 140 362 244 C356 200 344 168 320 150 C300 162 270 160 244 140 C226 160 196 170 176 166 C162 186 154 212 150 244 Z", c.hair)
+        + c.strands("M244 140 C236 120 240 104 256 96 M320 150 C310 128 296 112 276 102") },
 };
 
 // ---------- facial hair (tone: c.beard) ----------

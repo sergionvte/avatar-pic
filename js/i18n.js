@@ -20,7 +20,7 @@ const STR = {
   g_face: ["Forma de la cara", "Face shape"], g_traits: ["Proporciones", "Proportions"], g_eyes: ["Ojos", "Eyes"],
   g_gaze: ["Mirada", "Gaze"], g_brows: ["Cejas", "Eyebrows"], g_nose: ["Nariz", "Nose"], g_mouth: ["Boca", "Mouth"],
   g_lines: ["Arrugas y marcas", "Lines & marks"], g_freckles: ["Pecas y lunares", "Freckles & moles"], g_blush: ["Mejillas", "Cheeks"],
-  g_hair: ["Peinado", "Hairstyle"], g_hairTone: ["Tono del pelo", "Hair tone"], g_beard: ["Barba", "Beard"], g_mustache: ["Bigote", "Moustache"],
+  g_hair: ["Peinado", "Hairstyle"], g_hairVar: ["Variante", "Variant"], g_hairTone: ["Tono del pelo", "Hair tone"], g_beard: ["Barba", "Beard"], g_mustache: ["Bigote", "Moustache"],
   g_beardTone: ["Tono de barba y bigote", "Beard tone"], g_glasses: ["Lentes", "Glasses"], g_hat: ["Sombrero", "Hat"],
   g_hatTone: ["Tono del sombrero", "Hat tone"], g_extra: ["Algo que lo distinga", "Something personal"], g_earrings: ["Aretes", "Earrings"],
   g_shirt: ["Prenda", "Top"], g_shirtTone: ["Tono de la prenda", "Top tone"],

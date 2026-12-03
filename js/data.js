@@ -45,7 +45,7 @@ const DEFAULT_AVATAR = {
   face: "ovalada", eyes: "puntos", gaze: "derecha", brows: "esceptica", nose: "recta", mouth: "picara",
   lines: "ninguna", freckles: "pocas", blush: "ninguno",
   tilt: 3, eyeGap: 2, eyeSize: 100, featY: 0, noseSize: 108, mouthW: 100,
-  hair: "despeinado", hairTone: "negro", beard: "ninguna", mustache: "ninguno", beardTone: "",
+  hair: "despeinado", hairVar: 0, hairTone: "negro", beard: "ninguna", mustache: "ninguno", beardTone: "",
   glasses: "redondos", hat: "ninguno", hatTone: "negro", extra: "ninguno", earrings: "ninguno",
   shirt: "rayas", shirtTone: "blanco",
   stroke: "limpio", ink: "#1A1A1A", wobble: 50, weight: 50, shading: false,
@@ -60,7 +60,7 @@ const TONE_FIELDS = ["hairTone", "beardTone", "hatTone", "shirtTone"];
 
 // Crops (viewBox, drawing coordinates before zoom) for the option thumbnails of each group.
 const CROPS = {
-  face: "86 70 340 320", hair: "56 46 400 400", hat: "56 46 400 290", eyes: "184 196 144 72", brows: "184 182 144 72",
+  face: "86 70 340 320", hair: "56 46 400 400", hairVar: "56 46 400 400", hat: "56 46 400 290", eyes: "184 196 144 72", brows: "184 182 144 72",
   nose: "216 228 80 64", mouth: "212 272 88 64", lines: "160 160 192 192", freckles: "180 236 152 76", blush: "180 236 152 76",
   beard: "146 226 220 220", mustache: "212 262 88 64", glasses: "150 186 212 106", earrings: "116 196 280 120",
   extra: "56 46 400 400", shirt: "56 290 400 222", deco: "0 0 512 512",
@@ -70,7 +70,7 @@ const CROPS = {
 const LOCKS = {
   face: ["face"], eyes: ["eyes"], gaze: ["gaze"], brows: ["brows"], nose: ["nose"], mouth: ["mouth"], lines: ["lines"],
   freckles: ["freckles"], blush: ["blush"], traits: Object.keys(TRAITS),
-  hair: ["hair"], hairTone: ["hairTone"], beard: ["beard"], mustache: ["mustache"], beardTone: ["beardTone"],
+  hair: ["hair", "hairVar"], hairTone: ["hairTone"], beard: ["beard"], mustache: ["mustache"], beardTone: ["beardTone"],
   glasses: ["glasses"], hat: ["hat"], hatTone: ["hatTone"], extra: ["extra"], earrings: ["earrings"],
   shirt: ["shirt"], shirtTone: ["shirtTone"], bg: ["bg", "deco"],
 };

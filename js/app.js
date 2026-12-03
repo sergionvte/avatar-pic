@@ -15,7 +15,8 @@
     { tab: "face", key: "brows" }, { tab: "face", key: "nose" }, { tab: "face", key: "mouth" },
     { tab: "face", key: "lines" }, { tab: "face", key: "freckles" }, { tab: "face", key: "blush" },
     { tab: "face", key: "traits", kind: "traits" },
-    { tab: "hair", key: "hair" }, { tab: "hair", key: "hairTone", kind: "tone", when: (s) => s.hair !== "calvo" },
+    { tab: "hair", key: "hair" }, { tab: "hair", key: "hairVar", kind: "hairVar", when: (s) => (pick(HAIRS, s.hair).vars || []).length > 1 },
+    { tab: "hair", key: "hairTone", kind: "tone", when: (s) => s.hair !== "calvo" },
     { tab: "hair", key: "beard" }, { tab: "hair", key: "mustache" },
     { tab: "hair", key: "beardTone", kind: "tone", when: hasBeard },
     { tab: "extras", key: "glasses" }, { tab: "extras", key: "hat" },
@@ -48,6 +49,8 @@
     for (const key of TONE_FIELDS) if (!(s[key] in TONES) && !(key in AUTO && s[key] === "")) s[key] = DEFAULT_AVATAR[key];
     for (const key of Object.keys(TRAITS)) s[key] = Math.round(clampTrait(key, s[key] ?? TRAITS[key][2]));
     if (!(s.gaze in GAZES)) s.gaze = DEFAULT_AVATAR.gaze;
+    const nVars = (pick(HAIRS, s.hair).vars || [0]).length;
+    s.hairVar = Math.max(0, Math.min(nVars - 1, Math.round(+s.hairVar || 0)));
     if (!(s.stroke in STROKES)) s.stroke = DEFAULT_AVATAR.stroke;
     if (!(s.shape in SHAPES)) s.shape = DEFAULT_AVATAR.shape;
     for (const k of ["wobble", "weight"]) s[k] = Number.isFinite(+s[k]) ? Math.max(0, Math.min(100, Math.round(+s[k]))) : DEFAULT_AVATAR[k];
@@ -105,7 +108,7 @@
       for (const tile of fs.querySelectorAll(".tile")) {
         const id = tile.dataset.id;
         // Straight head so the fixed crops frame each feature.
-        const st = Object.assign({}, state, { [key]: id, tilt: 0 });
+        const st = Object.assign({}, state, { [key]: key === "hairVar" ? +id : id, tilt: 0 });
         if (key === "deco") st.paper = false;
         const sig = JSON.stringify(designState(st)) + vb;
         if (tile._sig === sig) continue; // unchanged: keep the drawing
@@ -136,13 +139,38 @@
       lab.className = "tile"; lab.dataset.id = id;
       const inp = document.createElement("input");
       inp.type = "radio"; inp.name = key; inp.value = id;
-      inp.addEventListener("change", () => { state[key] = id; draw(); });
+      inp.addEventListener("change", () => { state[key] = id; if (key === "hair") state.hairVar = 0; draw(); });
       const art = document.createElement("span"); art.className = "art"; art.setAttribute("aria-hidden", "true");
       const name = document.createElement("span"); name.className = "name"; name.textContent = tn(part.n);
       lab.append(inp, art, name);
       grid.append(lab);
     }
     fs.append(grid);
+  }
+
+  // Variants of the chosen hairstyle: the tiles are rebuilt whenever the hairstyle changes.
+  function syncHairVars() {
+    const fs = document.querySelector("fieldset[data-parts='hairVar']");
+    if (!fs) return;
+    let grid = fs.querySelector(".tiles");
+    if (grid && grid._for !== state.hair) { grid.remove(); grid = null; }
+    if (!grid) {
+      grid = document.createElement("div");
+      grid.className = "tiles tiles-hairVar"; grid._for = state.hair;
+      (pick(HAIRS, state.hair).vars || []).forEach((v, i) => {
+        const lab = document.createElement("label");
+        lab.className = "tile"; lab.dataset.id = String(i);
+        const inp = document.createElement("input");
+        inp.type = "radio"; inp.name = "hairVar"; inp.value = String(i);
+        inp.addEventListener("change", () => { state.hairVar = i; draw(); });
+        const art = document.createElement("span"); art.className = "art"; art.setAttribute("aria-hidden", "true");
+        const name = document.createElement("span"); name.className = "name"; name.textContent = tn(v.n);
+        lab.append(inp, art, name);
+        grid.append(lab);
+      });
+      fs.append(grid);
+    }
+    grid.querySelectorAll("input").forEach((i) => { i.checked = +i.value === state.hairVar; });
   }
 
   // Swatch row: colours (background, line) or ink tones (shown as black / hatched / dotted / white chips).
@@ -213,6 +241,7 @@
       lg.append(title); fs.append(lg);
       if (g.kind === "tone") buildSwatches(fs, g.key, true);
       else if (g.kind === "traits") buildTraits(fs);
+      else if (g.kind === "hairVar") fs.dataset.parts = "hairVar";
       else if (g.kind === "gaze") {
         const box = document.createElement("div"); box.className = "seg full gaze"; box.setAttribute("role", "radiogroup"); fs.append(box);
         segment(box, "gaze", Object.entries(GAZES).map(([k, v]) => [k, tn(v.n)]), () => state.gaze, (v) => { state.gaze = v; });
@@ -248,6 +277,7 @@
     }
   }
   function syncVisibility() {
+    syncHairVars();
     for (const fs of document.querySelectorAll("fieldset.group")) {
       const g = fs.dataset.key && GROUPS.find((x) => x.key === fs.dataset.key);
       fs.hidden = fs.dataset.tab !== state.tab || !!(g && g.when && !g.when(state));
@@ -299,6 +329,7 @@
     set("freckles", wpick([["ninguna", 5], ["pocas", 1.6], ["muchas", 1.2], ["lunar", 1]]));
     set("blush", wpick([["ninguno", 6], ["rayitas", 1.5], ["sombra", 1.2], ["espiral", 0.5]]));
     set("hair", wpick(ids(HAIRS).map((id) => [id, id === "calvo" ? 0.5 : 1])));
+    set("hairVar", Math.floor(Math.random() * (pick(HAIRS, s.hair).vars || [0]).length));
     set("beard", Math.random() < 0.55 ? "ninguna" : rnd(ids(BEARDS).slice(1)));
     set("mustache", Math.random() < 0.65 ? "ninguno" : rnd(ids(MUSTACHES).slice(1)));
     set("glasses", Math.random() < 0.5 ? "ninguno" : rnd(ids(GLASSES).slice(1)));
