@@ -189,8 +189,10 @@ function renderAvatar(st, opt = {}) {
   const gap = tr.eyeGap, fy = tr.featY, es = tr.eyeSize / 100, ns = tr.noseSize / 100, mw = tr.mouthW / 100;
   const eyeT = `translate(${-gap} ${fy}) translate(216 236) scale(${es}) translate(-216 -236)`;
   const browT = `translate(${-gap} ${fmt(fy - (es - 1) * 14)})`;
-  const noseT = `translate(0 ${fmt(fy * 0.7)}) translate(256 262) scale(${ns}) translate(-256 -262)`;
+  const MIRROR = "matrix(-1 0 0 1 512 0) "; // reflected across the face's centre line
+  const noseT = `${st.noseFlip ? MIRROR : ""}translate(0 ${fmt(fy * 0.7)}) translate(256 262) scale(${ns}) translate(-256 -262)`;
   const mouthT = `translate(0 ${fmt(fy * 0.5)}) translate(256 300) scale(${mw} 1) translate(-256 -300)`;
+  const mouthFT = (st.mouthFlip ? MIRROR : "") + mouthT; // the mouth itself (and what it holds), not the moustache
   const cheekT = `translate(0 ${fmt(fy * 0.7)})`;
   const g = (t, m) => (m ? `<g transform="${t}">${m}</g>` : "");
   // Symmetric part: left drawn, right mirrored. Each side gets the same transform; gaze is flipped
@@ -237,7 +239,7 @@ function renderAvatar(st, opt = {}) {
   head += sym(lines, lines.eyes ? eyeT : lines.left ? mouthT : cheekT);
   const dimples = pick(DIMPLES, st.dimples);
   head += sym(dimples, dimples.cheek ? cheekT : mouthT);
-  head += g(mouthT, pick(MOUTHS, st.mouth).draw(c));
+  head += g(mouthFT, pick(MOUTHS, st.mouth).draw(c));
   head += g(mouthT, pick(MUSTACHES, st.mustache).draw(c));
   head += g(noseT, pick(NOSES, st.nose).draw(c));
   head += sym(pick(EYES, st.eyes), eyeT);
@@ -248,7 +250,7 @@ function renderAvatar(st, opt = {}) {
   if (glasses.lens) head += drawGlasses(c, glasses, { gap, fy, gs: 1 + (es - 1) * 0.5 });
   if (hat.mask && hat.mask[1] - hat.mask[0] > 180 && !["calvo", "rapado"].includes(st.hair)) head += hatSideburns(c, hat.mask[2] - 4);
   if (hat.draw) head += hat.draw(c);
-  if (extra.draw && !extra.body) head += extra.t === "mouth" ? g(mouthT, extra.draw(c)) : extra.t === "nose" ? g(noseT, extra.draw(c)) : extra.draw(c);
+  if (extra.draw && !extra.body) head += extra.t === "mouth" ? g(mouthFT, extra.draw(c)) : extra.t === "nose" ? g(noseT, extra.draw(c)) : extra.draw(c);
 
   const tilt = fmt(tr.tilt);
   const turn = (m) => (tilt ? `<g transform="rotate(${tilt} 256 330)">${m}</g>` : m);

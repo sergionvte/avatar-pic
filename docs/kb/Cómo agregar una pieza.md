@@ -25,6 +25,7 @@ tags: [avatar-pic, receta]
    - Prendas: arma el torso con `body(escote, [x, y] izq., [x, y] der.)`. Así todas comparten los mismos hombros y solo cambia el escote (`BODY_CREW` = cuello redondo, `BODY_V` = cuello V). Mangas: `SLEEVES`. Detalles sobre la tela en `c.shirtLine` para que se vean sobre negro.
 3. **Blanco y negro:** rellena con el tono de su grupo (`c.hair`, `c.beard`, `c.hat`, `c.shirt`) o con `PAPER`/`c.ink`. Las líneas interiores sobre un tono van en su contraste (`c.hairLine`, `c.shirtLine`…), si no, desaparecen sobre el negro. Sombras: `c.hatch()` o `c.dots()`, nunca grises. La cara no lleva relleno: es `c.skin` (papel).
 4. **Azar:** si la pieza es rara o "especial", ajusta su peso en `randomAvatar()` (`js/app.js`).
-5. **Revisa:** abre `index.html`, ve a la pestaña y compara la miniatura con el avatar grande. Si la miniatura se corta, ajusta `CROPS` en `js/data.js`.
-6. Si agregas un grupo nuevo: entrada en `CATALOG`, en `DEFAULT_AVATAR`, en `GROUPS` (`js/app.js`), en `CROPS`, en `randomAvatar()`, en `LOCKS` y su texto `g_<clave>` en `js/i18n.js`.
-7. Actualiza [[Catálogo de piezas]].
+5. **Pixel art:** no hace falta dibujarla en pixeles, pero revísala con el interruptor en 64 y 128: los detalles más chicos que un pixel se pierden. Para sombras usa `c.hatch()` o `c.dots()` (se vuelven medio tono) y para tonos de ropa `TONES` (se vuelven tramas).
+6. **Revisa:** abre `index.html`, ve a la pestaña y compara la miniatura con el avatar grande. Si la miniatura se corta, ajusta `CROPS` en `js/data.js`.
+7. Si agregas un grupo nuevo: entrada en `CATALOG`, en `DEFAULT_AVATAR`, en `GROUPS` (`js/app.js`), en `CROPS`, en `randomAvatar()`, en `LOCKS` y su texto `g_<clave>` en `js/i18n.js`.
+8. Actualiza [[Catálogo de piezas]].

@@ -359,16 +359,24 @@ button.primary:disabled::after {
 .logo .mouth { fill: none; }
 .group legend { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .group legend > span { flex: 1; min-width: 0; }
-button.lock {
+button.lock, button.flip {
   flex: none; display: inline-grid; place-items: center; width: 30px; height: 28px; margin: -4px -4px -4px 0; padding: 0;
   border: 1px solid transparent; border-radius: 8px; background: none; color: var(--subtle); cursor: pointer;
   transition: background-color .12s, color .12s, border-color .12s;
 }
-button.lock svg { width: 16px; height: 16px; }
+button.lock svg, button.flip svg { width: 16px; height: 16px; }
+button.flip svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+button.flip[aria-pressed="true"] svg .r { fill: currentColor; }
 button.lock .shackle { transition: transform .15s var(--ease); transform-origin: 16px 11px; }
 button.lock[aria-pressed="false"] .shackle { transform: translateY(-2px) rotate(28deg); }
-button.lock[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
-@media (hover: hover) { button.lock:hover { color: var(--fg); background: var(--surface-2); } }
+button.lock[aria-pressed="true"], button.flip[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+@media (hover: hover) { button.lock:hover, button.flip:hover { color: var(--fg); background: var(--surface-2); } }
+/* Pixel art: the preview is a canvas scaled without smoothing; stroke/texture controls rest. */
+.avatar canvas.px { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.avatar.is-profile canvas.px { clip-path: circle(50%); }
+.is-pixel .px-off { opacity: .4; pointer-events: none; }
+.px-note { display: none; margin: 0; }
+.is-pixel .px-note { display: block; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 12px 10px; }
 .tiles-head { grid-column: 1 / -1; margin: 8px 0 -4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }

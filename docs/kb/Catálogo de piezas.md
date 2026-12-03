@@ -30,6 +30,8 @@ La clave del estado está entre paréntesis. La fuente de verdad es `js/parts.js
 | Prenda (`shirt`) | camiseta, rayas, cuello V, sudadera, camisa, cuadros, cuello alto, saco, overol, polo, chamarra, blusa, hawaiana, sin mangas, chaleco |
 | Decoración (`deco`) | **Formas:** liso, círculo, mancha, arco, explosión, marco · **Patrones:** puntos, lunares, medio tono, rayas, diagonales cruzadas, cuadrícula, libreta, cuadros, ondas, zigzag, rayos · **Garabatos:** garabato, rayones de plumón, espiral, marcas de cómic, doodles, remolinos · **Divertidos:** destellos, corazones, confeti, nubes, arcoíris, burbujas, música, espacio, rayitos, flores · **Tech:** circuito, píxeles, código, binario, red, ventanas |
 | Trazo (`stroke`) | limpio, plumilla, marcador, tinta, pincel seco, lápiz, crayón, boceto, trazo rápido |
+| Pixel art (`pixel`, `pixelRes`) | apagado · Retro 16 bits (64 px), 128 px, 256 px |
+| Reflejar (`noseFlip`, `mouthFlip`) | nariz y boca, cada una por su lado |
 | Textura del papel (`texture`) | sin textura, grano, kraft, acuarela, arrugado, papel viejo, periódico, lienzo |
 | Intensidad del patrón (`decoStrength`) | suave, media, fuerte (`DECO_STRENGTH` en `js/data.js`) |
 | Color del patrón (`decoColor`) | automático (`""`), `DECO_COLORS` (blanco, negro, amarillo, coral, rosa, lila, azul, turquesa, verde, arena) o cualquiera con el selector. Pinta patrones y mancha. |

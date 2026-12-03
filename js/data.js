@@ -70,18 +70,28 @@ const TRAITS = {
 // Avatar size in the frame (%): smaller leaves more margin around the bust.
 const ZOOM_RANGE = [70, 130];
 const EXPORT_SIZES = [512, 1024, 2048];
+// Pixel-art sizes (js/pixel.js). k: line width in pixels before thinning · ss: supersampling · solid: ink
+// share that makes a pixel solid ink · t: share that makes it a line (thinned to 1 px; t > solid = no
+// thinning, so 256 keeps 2-pixel lines) · tl: light share that makes a light line inside ink.
+const PIXEL_RES = {
+  64: { n: ["Retro 16 bits", "Retro 16-bit"], N: 64, ss: 16, k: 1, solid: 0.8, t: 0.3, tl: 0.3 },
+  128: { n: ["128 px", "128 px"], N: 128, ss: 8, k: 1.4, solid: 0.8, t: 0.3, tl: 0.3 },
+  256: { n: ["256 px", "256 px"], N: 256, ss: 4, k: 2.2, solid: 0.8, t: 0.99, tl: 0.3 },
+};
 
 // ---------- design state ----------
 // Everything that defines an avatar (shared by favourites, recents and links).
 const DEFAULT_AVATAR = {
   face: "ovalada", ears: "normales", eyes: "puntos", gaze: "derecha", brows: "esceptica", nose: "recta", mouth: "picara",
   lines: "ninguna", freckles: "pocas", blush: "ninguno", dimples: "ninguno",
+  noseFlip: false, mouthFlip: false,
   tilt: 3, eyeGap: 2, eyeSize: 100, featY: 0, noseSize: 108, mouthW: 100, faceW: 100, faceH: 100,
   hair: "despeinado", hairVar: 0, hairTone: "negro", beard: "ninguna", mustache: "ninguno", beardTone: "",
   glasses: "redondos", hat: "ninguno", hatTone: "negro", extra: "ninguno", earrings: "ninguno",
   shirt: "rayas", shirtTone: "blanco",
   stroke: "limpio", ink: "#1A1A1A", wobble: 50, weight: 50, shading: false,
   shape: "redondeado", zoom: 110, bg: "#FFFFFF", deco: "ninguno", decoStrength: "suave", decoColor: "", texture: "ninguno", seed: 3,
+  pixel: false, pixelRes: 128,
 };
 const DESIGN_KEYS = Object.keys(DEFAULT_AVATAR);
 
@@ -100,7 +110,7 @@ const CROPS = {
 
 // Groups that a lock can freeze for Surprise me / Vary, and the state keys each covers.
 const LOCKS = {
-  face: ["face"], ears: ["ears"], eyes: ["eyes"], gaze: ["gaze"], brows: ["brows"], nose: ["nose"], mouth: ["mouth"], lines: ["lines"],
+  face: ["face"], ears: ["ears"], eyes: ["eyes"], gaze: ["gaze"], brows: ["brows"], nose: ["nose", "noseFlip"], mouth: ["mouth", "mouthFlip"], lines: ["lines"],
   freckles: ["freckles"], blush: ["blush"], dimples: ["dimples"], traits: Object.keys(TRAITS),
   hair: ["hair", "hairVar"], hairTone: ["hairTone"], beard: ["beard"], mustache: ["mustache"], beardTone: ["beardTone"],
   glasses: ["glasses"], hat: ["hat"], hatTone: ["hatTone"], extra: ["extra"], earrings: ["earrings"],

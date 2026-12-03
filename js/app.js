@@ -59,7 +59,8 @@
     s.zoom = Number.isFinite(+s.zoom) && +s.zoom > 0 ? Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], Math.round(+s.zoom))) : DEFAULT_AVATAR.zoom;
     s.seed = Math.abs(Math.round(+s.seed || 0)) % 997;
     if ("paper" in s) { if (s.paper === true) s.texture = "grano"; delete s.paper; } // was a checkbox
-    s.shading = !!s.shading;
+    for (const k of ["shading", "pixel", "noseFlip", "mouthFlip"]) s[k] = !!s[k];
+    s.pixelRes = +s.pixelRes in PIXEL_RES ? +s.pixelRes : DEFAULT_AVATAR.pixelRes;
     if (!EXPORT_SIZES.includes(+s.exportSize)) s.exportSize = 1024;
     s.exportSize = +s.exportSize;
     if (!s.locks || typeof s.locks !== "object") s.locks = {};
@@ -85,8 +86,30 @@
     }
     preview.style.width = preview.style.height = Math.max(120, Math.floor(size)) + "px";
   }
+  // Pixel art is worked out off the vector drawing (async, ~tens of ms): one at a time, and only the
+  // latest state is shown, so dragging a slider never queues a backlog.
+  let pxBusy = false, pxAgain = false;
+  async function drawPixel() {
+    if (pxBusy) { pxAgain = true; return; }
+    pxBusy = true;
+    try {
+      do {
+        pxAgain = false;
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); // let the tap paint first
+        const px = await pixelArt(Object.assign({}, state), { uid: "main" });
+        if (!state.pixel) break;
+        if (!pxAgain) { const cv = pixelCanvas(px); cv.className = "px"; cv.setAttribute("role", "img"); preview.replaceChildren(cv); }
+      } while (pxAgain);
+    } catch (e) { if (state.pixel) preview.innerHTML = renderAvatar(state, { uid: "main" }); }
+    finally { pxBusy = false; }
+  }
+  function drawArt() {
+    document.body.classList.toggle("is-pixel", !!state.pixel);
+    $("pixelResSeg").hidden = !state.pixel;
+    if (state.pixel) drawPixel(); else preview.innerHTML = renderAvatar(state, { uid: "main" });
+  }
   function draw() {
-    preview.innerHTML = renderAvatar(state, { uid: "main" });
+    drawArt();
     preview.classList.toggle("is-profile", state.profile);
     preview.classList.toggle("is-transparent", state.transparent);
     preview.dataset.shape = state.shape;
@@ -96,7 +119,7 @@
     persist();
   }
   // Light redraw while dragging a slider (thumbnails catch up after a pause).
-  function quickDraw() { preview.innerHTML = renderAvatar(state, { uid: "main" }); persist(); scheduleThumbs(200); }
+  function quickDraw() { drawArt(); persist(); scheduleThumbs(200); }
 
   // ---------- thumbnails (only the open tab's are drawn) ----------
   let thumbsFrame = 0, thumbsTimer = 0;
@@ -111,7 +134,7 @@
     for (const e of entries) { e.target._near = e.isIntersecting; any = any || e.isIntersecting; }
     if (any) scheduleThumbs();
   }, { rootMargin: "600px 0px" });
-  const THUMB_IGNORE = ["wobble", "seed", "texture"]; // never visible in a thumbnail (texture tiles carry their own id)
+  const THUMB_IGNORE = ["wobble", "seed", "texture", "pixel", "pixelRes"]; // never visible in a thumbnail (texture tiles carry their own id)
   const FULL_FRAME = ["deco", "texture"];
   const thumbSig = (st) => JSON.stringify(DESIGN_KEYS.filter((k) => !THUMB_IGNORE.includes(k)).map((k) => st[k]));
   function drawThumbs() {
@@ -155,6 +178,16 @@
       syncLocks(); persist();
       setStatus(t(state.locks[lockKey] ? "locked" : "unlocked", label));
     });
+    fs.querySelector("legend").append(b);
+  }
+
+  // Mirror toggle for asymmetric features (nose, mouth): stored as <key>Flip.
+  function flipButton(fs, key, label) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "flip"; b.dataset.flip = key + "Flip";
+    b.title = t("flip"); b.setAttribute("aria-label", `${t("flip")}: ${label}`);
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2.2"/><path d="M9 7 3 17h6z"/><path class="r" d="M15 7l6 10h-6z"/></svg>';
+    b.addEventListener("click", () => { state[key + "Flip"] = !state[key + "Flip"]; syncInputs(); draw(); });
     fs.querySelector("legend").append(b);
   }
 
@@ -279,6 +312,7 @@
         const box = document.createElement("div"); box.className = "seg full gaze"; box.setAttribute("role", "radiogroup"); fs.append(box);
         segment(box, "gaze", Object.entries(GAZES).map(([k, v]) => [k, tn(v.n)]), () => state.gaze, (v) => { state.gaze = v; });
       } else { fs.dataset.parts = g.key; buildParts(fs, g.key); }
+      if (g.key === "nose" || g.key === "mouth") flipButton(fs, g.key, t("g_" + g.key));
       if (g.key in LOCKS) lockButton(fs, g.key, t("g_" + g.key));
       host.append(fs);
     }
@@ -288,7 +322,9 @@
     const bgFs = document.querySelector("fieldset[data-lock='bg']"); lockButton(bgFs, "bg", t("bgLegend"));
     // Stroke and paper pickers: tiles that show the effect (stroke tiles go first in their fieldset).
     const strokeFs = $("strokeFs"); strokeFs.dataset.parts = "stroke"; buildParts(strokeFs, "stroke");
-    strokeFs.insertBefore(strokeFs.querySelector(".tiles"), strokeFs.querySelector("legend").nextSibling);
+    const strokeTiles = strokeFs.querySelector(".tiles"); strokeTiles.classList.add("px-off");
+    strokeFs.insertBefore(strokeTiles, strokeFs.querySelector("legend").nextSibling);
+    segment($("pixelResSeg"), "pixelRes", Object.entries(PIXEL_RES).map(([k, v]) => [k, tn(v.n)]), () => state.pixelRes, (v) => { state.pixelRes = +v; });
     buildParts(document.querySelector("fieldset[data-parts='texture']"), "texture");
     segment($("shapeSeg"), "shape", Object.entries(SHAPES).map(([k, v]) => [k, tn(v.n)]), () => state.shape, (v) => { state.shape = v; });
     segment($("decoStrengthSeg"), "decoStrength", Object.entries(DECO_STRENGTH).map(([k, v]) => [k, tn(v.n)]), () => state.decoStrength, (v) => { state.decoStrength = v; });
@@ -331,7 +367,8 @@
     for (const k of ["wobble", "weight"]) { $(k).value = state[k]; $(k + "Out").textContent = state[k]; paintRange($(k)); }
     $("zoom").value = state.zoom; $("zoomOut").textContent = state.zoom + "%"; paintRange($("zoom"));
     for (const k of Object.keys(TRAITS)) { const el = $("tr-" + k); el.value = state[k]; $("tr-" + k + "Out").textContent = traitText(k); paintRange(el); }
-    for (const k of ["shading", "transparent", "profile"]) $(k).checked = !!state[k];
+    for (const k of ["shading", "transparent", "profile", "pixel"]) $(k).checked = !!state[k];
+    document.querySelectorAll("button.flip").forEach((b) => b.setAttribute("aria-pressed", String(!!state[b.dataset.flip])));
   }
 
   function setTab(tab) { state.tab = tab; $("panel").scrollTop = 0; syncVisibility(); scheduleThumbs(); persist(); }
@@ -364,6 +401,8 @@
     set("eyes", wpick([["abiertos", 1.5], ["puntos", 6], ["grandes", 1.2], ["entrecerrados", 1.2], ["felices", 1.2], ["relajados", 1.5], ["pestanas", 1.5], ["sorprendidos", 0.6], ["dormidos", 0.5], ["guino", 0.8], ["cansados", 1], ["brillantes", 2], ["rayitas", 1.2], ["aburridos", 1], ["desconfiado", 0.8], ["lagrima", 0.5]]));
     set("brows", wpick(ids(BROWS).map((id) => [id, id === "ninguna" ? 0.2 : id === "natural" ? 3 : id === "esceptica" ? 1.5 : 1])));
     set("nose", rnd(ids(NOSES)));
+    set("noseFlip", Math.random() < 0.25);
+    set("mouthFlip", Math.random() < 0.25);
     set("mouth", wpick([["picara", 2], ["sonrisa", 3], ["risa", 1.5], ["ladeada", 1.5], ["neutral", 1.5], ["mueca", 0.6], ["silbido", 0.6], ["sorpresa", 0.5], ["lengua", 0.7], ["triste", 0.4], ["labios", 1], ["dientes", 0.8], ["nerviosa", 0.7], ["torcida", 1.2], ["colmillo", 0.8], ["beso", 0.6], ["mordida", 0.6], ["chimuela", 0.7], ["sonrisota", 1.2], ["timida", 0.8], ["carcajada", 0.6], ["asco", 0.4], ["conejo", 0.6], ["puchero", 0.5]]));
     set("lines", Math.random() < 0.55 ? "ninguna" : rnd(ids(LINES).slice(1)));
     set("freckles", wpick([["ninguna", 5], ["pocas", 1.6], ["muchas", 1.2], ["lunar", 1]]));
@@ -504,6 +543,10 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
   async function rasterize(size) {
+    if (state.pixel) {
+      const cv = pixelCanvas(await pixelArt(Object.assign({}, state), { uid: "x", transparent: state.transparent }), size);
+      return await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
+    }
     const svg = renderAvatar(state, { uid: "x", size, transparent: state.transparent });
     const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
     try {
@@ -535,8 +578,9 @@
       setStatus(t("failed"), { ms: 6000 });
     } finally { btn.disabled = false; btn.removeAttribute("aria-busy"); }
   }
-  function saveSvg() {
-    const svg = renderAvatar(state, { uid: "x", size: 512, transparent: state.transparent });
+  async function saveSvg() {
+    const svg = state.pixel ? pixelSvg(await pixelArt(Object.assign({}, state), { uid: "x", transparent: state.transparent }), 512)
+      : renderAvatar(state, { uid: "x", size: 512, transparent: state.transparent });
     const filename = `${fileTag()}.svg`;
     download(new Blob([svg], { type: "image/svg+xml" }), filename);
     setStatus(t("downloaded", filename));
@@ -566,7 +610,7 @@
       quickDraw();
     });
     $("zoom").addEventListener("input", (e) => { state.zoom = +e.target.value; $("zoomOut").textContent = state.zoom + "%"; paintRange(e.target); quickDraw(); });
-    for (const k of ["shading", "transparent", "profile"]) $(k).addEventListener("change", (e) => { state[k] = e.target.checked; draw(); });
+    for (const k of ["shading", "transparent", "profile", "pixel"]) $(k).addEventListener("change", (e) => { state[k] = e.target.checked; draw(); });
     $("redraw").addEventListener("click", () => { checkpoint(); state.seed = (state.seed + 1 + Math.floor(Math.random() * 300)) % 997; draw(); setStatus(t("redrawn"), { undo: true }); });
     $("random").addEventListener("click", randomize);
     $("vary").addEventListener("click", vary);
