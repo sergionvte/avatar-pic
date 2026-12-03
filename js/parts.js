@@ -85,9 +85,12 @@ const EARS = {
 
 // The neck flares out and ends exactly where the shirt's neckline meets the shoulders (`neck` on the
 // shirt, default the crew neck's), so no corner of it pokes out past the shoulder line.
+// Clothes (and extras worn on the body) are drawn BODY_DY lower than their coordinates: a longer neck,
+// so the shoulders don't sit right under the chin.
+const BODY_DY = 12;
 const NECK = (c, shirt = {}) => {
-  const [l, r] = shirt.neck || [[200, 372], [312, 372]];
-  let m = c.path(`M230 290 L230 356 C228 366 ${l[0] + 14} ${l[1] - 2} ${l[0]} ${l[1]} L256 452 L${r[0]} ${r[1]} C${r[0] - 14} ${r[1] - 2} 284 366 282 356 L282 290 Z`, c.skin);
+  const [l, r] = (shirt.neck || [[200, 372], [312, 372]]).map(([x, y]) => [x, y + BODY_DY]);
+  let m = c.path(`M230 290 L230 ${356 + BODY_DY} C228 ${366 + BODY_DY} ${l[0] + 14} ${l[1] - 2} ${l[0]} ${l[1]} L256 ${452 + BODY_DY} L${r[0]} ${r[1]} C${r[0] - 14} ${r[1] - 2} 284 ${366 + BODY_DY} 282 ${356 + BODY_DY} L282 290 Z`, c.skin);
   if (c.shading) m += c.path("M230 316 C244 350 268 350 282 316 L282 346 C268 360 244 360 230 346 Z", c.hatch(), { noStroke: true });
   return m;
 };
@@ -639,8 +642,8 @@ const SHIRTS = {
         + c.path("M204 362 L256 420 L224 432 L190 382 Z", PAPER, { sw: 0.9 }) + c.path("M308 362 L256 420 L288 432 L322 382 Z", PAPER, { sw: 0.9 });
     } },
   cuelloAlto: { n: ["Cuello alto", "Turtleneck"], neck: [[222, 372], [290, 372]], draw: (c) =>
-      c.path(body("C230 384 282 384 312 374", [200, 374], [312, 374]), c.shirt)
-      + c.path("M226 334 C242 340 270 340 286 334 L296 382 C278 394 234 394 216 382 Z", c.shirt)
+      c.path(body("C234 392 278 392 300 380", [212, 380], [300, 380]), c.shirt)
+      + c.path(`M226 ${334 - BODY_DY} C242 ${340 - BODY_DY} 270 ${340 - BODY_DY} 286 ${334 - BODY_DY} L296 382 C278 394 234 394 216 382 Z`, c.shirt)
       + c.line("M222 356 C242 364 270 364 290 356", { sw: 0.7, color: c.shirtLine })
       + c.line(SLEEVES, { sw: 0.7, color: c.shirtLine }) },
   saco: { n: ["Saco", "Blazer"], draw: (c) =>

@@ -255,11 +255,12 @@ function renderAvatar(st, opt = {}) {
   const tilt = fmt(tr.tilt);
   const turn = (m) => (tilt ? `<g transform="rotate(${tilt} 256 330)">${m}</g>` : m);
   let art = "";
-  if (shirt.back) art += shirt.back(c);
+  const low = (m) => `<g transform="translate(0 ${BODY_DY})">${m}</g>`;
+  if (shirt.back) art += low(shirt.back(c));
   art += turn(headBack);
   art += NECK(c, shirt);
-  art += shirt.draw(c);
-  if (extra.draw && extra.body) art += extra.draw(c);
+  art += low(shirt.draw(c));
+  if (extra.draw && extra.body) art += low(extra.draw(c));
   art += turn(head);
 
   // ---- filters ----
