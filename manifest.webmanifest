@@ -1,7 +1,7 @@
 {
-  "name": "Boceto",
-  "short_name": "Boceto",
-  "description": "Avatares con trazo de boceto, totalmente personalizables.",
+  "name": "Avatar-pic",
+  "short_name": "Avatar-pic",
+  "description": "Avatares a tinta en blanco y negro, con carácter y totalmente personalizables.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0b0c14",

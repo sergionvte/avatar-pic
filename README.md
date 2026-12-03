@@ -1,4 +1,4 @@
-# Boceto
+# Avatar-pic
 
 Web app para crear avatares a tinta, en blanco y negro y con carácter. Hermana de [Tapiz](https://github.com/sergionvte/tapiz): misma interfaz y mismas costumbres.
 
@@ -25,7 +25,7 @@ Todo se dibuja en el navegador como SVG; no hay servidor, build ni dependencias.
 | `js/app.js` | Interfaz: pestañas, azar, deshacer, favoritos, exportación |
 | `js/i18n.js` | Textos en español e inglés |
 
-Documentación para mantenerlo: [`docs/kb/`](docs/kb/Boceto.md) (compatible con Obsidian).
+Documentación para mantenerlo: [`docs/kb/`](docs/kb/Avatar-pic.md) (compatible con Obsidian).
 
 ## Probar en local
 

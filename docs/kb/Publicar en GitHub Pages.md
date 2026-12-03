@@ -1,6 +1,6 @@
 ---
 tipo: receta
-tags: [boceto, despliegue]
+tags: [avatar-pic, despliegue]
 ---
 # Publicar en GitHub Pages
 

@@ -2,7 +2,7 @@
 // ---------- language ----------
 // Spanish when the visitor's system is in Spanish, English otherwise; the header button overrides it.
 const LANG = (() => {
-  try { const l = localStorage.getItem("boceto-lang"); if (l === "es" || l === "en") return l; } catch (e) {}
+  try { const l = localStorage.getItem("avatar-pic-lang"); if (l === "es" || l === "en") return l; } catch (e) {}
   const pref = (navigator.languages && navigator.languages[0]) || navigator.language || "en";
   return /^es\b/i.test(pref) ? "es" : "en";
 })();
@@ -59,7 +59,7 @@ const STR = {
   favApplied: ["Avatar aplicado.", "Avatar applied."], favDeleted: ["Favorito borrado.", "Favourite deleted."],
   favExported: [(n) => `${n} favoritos exportados.`, (n) => `${n} favourites exported.`],
   favImported: [(n) => `${n} favoritos importados.`, (n) => `${n} favourites imported.`],
-  favImportFail: ["Ese archivo no es un respaldo de Boceto.", "That file isn't a Boceto backup."],
+  favImportFail: ["Ese archivo no es un respaldo de Avatar-pic.", "That file isn't an Avatar-pic backup."],
   linkCopied: ["Enlace copiado: cualquiera que lo abra verá este avatar.", "Link copied: anyone who opens it will see this avatar."],
   linkManual: ["Copia el enlace desde la barra de direcciones.", "Copy the link from the address bar."],
   fromLink: ["Avatar cargado desde el enlace.", "Avatar loaded from the link."],

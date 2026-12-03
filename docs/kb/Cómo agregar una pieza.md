@@ -1,6 +1,6 @@
 ---
 tipo: receta
-tags: [boceto, receta]
+tags: [avatar-pic, receta]
 ---
 # Cómo agregar una pieza
 

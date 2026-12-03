@@ -1,6 +1,6 @@
 ---
 tipo: arquitectura
-tags: [boceto, codigo]
+tags: [avatar-pic, codigo]
 ---
 # Arquitectura
 
@@ -40,7 +40,7 @@ graph LR
 - Las miniaturas se dibujan con `tilt: 0` para que los recortes fijos encuadren cada rasgo.
 - `randomLook()` = tonos, mirada, fondo y proporciones (lo que cambia **Variar**). `randomAvatar()` = piezas + `randomLook()`. Las proporciones salen cerca del valor por defecto (suma de tres aleatorios), así casi todas las caras son creíbles y unas pocas exageradas.
 - Las miniaturas solo se dibujan en la pestaña abierta, y cada una guarda su firma (`_sig`) para no redibujar si nada cambió.
-- `localStorage`: `boceto-state` (estado + pestaña + candados), `boceto-favs`, `boceto-recent`, `boceto-lang`.
+- `localStorage`: `avatar-pic-state` (estado + pestaña + candados), `avatar-pic-favs`, `avatar-pic-recent`, `avatar-pic-lang`.
 - Enlace: `#a=` + JSON en base64url con las `DESIGN_KEYS`.
 
 ## Trampas conocidas

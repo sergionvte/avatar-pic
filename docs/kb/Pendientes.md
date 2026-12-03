@@ -1,6 +1,6 @@
 ---
 tipo: backlog
-tags: [boceto, pendientes]
+tags: [avatar-pic, pendientes]
 ---
 # Pendientes
 

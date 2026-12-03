@@ -1,6 +1,6 @@
 ---
 tipo: decisiones
-tags: [boceto, adr]
+tags: [avatar-pic, adr]
 ---
 # Decisiones
 
@@ -18,4 +18,4 @@ tags: [boceto, adr]
 | 2026-12-03 | Estilo por defecto tipo Notion (referencia de estilo, no copia): trazo "Limpio" grueso y parejo (sw 4.2, temblor mínimo), sin papel, sin fantasma, sin sombra de cuello, fondo liso, ojos de punto | Pedido explícito. El azar favorece pelo negro sólido y ojos de punto; rayado/punteado quedan como opción. Boceto y Tinta siguen disponibles en Estilo. |
 | 2026-12-03 | Variar = mismas piezas, otros tonos, mirada y proporciones | En B/N ya no hay colores que variar; lo que cambia el carácter sin cambiar las piezas son proporciones y mirada. |
 | 2026-12-03 | Favoritos guardan el estado, no una imagen | Pesa poco, se redibuja con cualquier mejora del dibujo y permite exportar/importar en JSON. |
-| 2026-12-03 | Nombre "Boceto" | Nombre de trabajo; se cambia en `index.html`, `manifest.webmanifest`, `js/i18n.js`. |
+| 2026-12-03 | Nombre "Avatar-pic" (antes "Boceto", nombre de trabajo) | Coincide con el repo. Claves de localStorage `avatar-pic-*`. |

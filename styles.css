@@ -1,4 +1,4 @@
-/* Boceto — same shell as Tapiz:
+/* Avatar-pic — same shell as Tapiz:
    - Desktop / landscape: avatar on the left, panel on the right with its own scroll and the actions
      pinned at its foot.
    - Phones (portrait): compact avatar on top, tabs, scrolling panel, action bar at the bottom. */
@@ -349,7 +349,7 @@ button.primary:disabled::after {
 }
 .pip { fill: currentColor; stroke: none; }
 
-/* ---- Boceto: part tiles, locks, swatches ---- */
+/* ---- Avatar-pic: part tiles, locks, swatches ---- */
 .logo { stroke: var(--accent); fill: var(--accent-soft); stroke-width: 1.8; }
 .logo .eye { fill: var(--accent); stroke: none; }
 .logo .mouth { fill: none; }

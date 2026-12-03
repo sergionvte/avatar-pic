@@ -30,7 +30,7 @@
   const APP_DEFAULTS = { tab: "face", profile: false, transparent: false, exportSize: 1024, locks: {} };
   let state = Object.assign({}, DEFAULT_AVATAR, APP_DEFAULTS);
   try {
-    const saved = JSON.parse(localStorage.getItem("boceto-state") || "null");
+    const saved = JSON.parse(localStorage.getItem("avatar-pic-state") || "null");
     if (saved && typeof saved === "object") state = Object.assign(state, saved);
   } catch (e) { /* storage unavailable */ }
   const fromHash = readHash();
@@ -39,7 +39,7 @@
   let persistTimer = 0;
   const persist = () => {
     clearTimeout(persistTimer);
-    persistTimer = setTimeout(() => { try { localStorage.setItem("boceto-state", JSON.stringify(state)); } catch (e) {} }, 300);
+    persistTimer = setTimeout(() => { try { localStorage.setItem("avatar-pic-state", JSON.stringify(state)); } catch (e) {} }, 300);
   };
 
   function sanitize(s) {
@@ -253,8 +253,8 @@
       fs.hidden = fs.dataset.tab !== state.tab || !!(g && g.when && !g.when(state));
     }
     document.querySelectorAll(".tabs [role=tab]").forEach((b) => { const on = b.dataset.tab === state.tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
-    $("favEmpty").hidden = loadList("boceto-favs").length > 0;
-    $("recentEmpty").hidden = loadList("boceto-recent").length > 0;
+    $("favEmpty").hidden = loadList("avatar-pic-favs").length > 0;
+    $("recentEmpty").hidden = loadList("avatar-pic-recent").length > 0;
   }
   function paintRange(el) { el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min)) * 100 + "%"); }
   function syncInputs() {
@@ -349,16 +349,16 @@
   function applyDesign(s, msg) { checkpoint(); Object.assign(state, s); sanitize(state); syncInputs(); draw(); setStatus(msg, { undo: true }); }
 
   function addFav() {
-    const favs = loadList("boceto-favs"), cur = designState();
+    const favs = loadList("avatar-pic-favs"), cur = designState();
     if (favs.some((f) => sameDesign(Object.assign({}, DEFAULT_AVATAR, f.s), cur))) { setStatus(t("favDup")); return; }
     favs.unshift({ s: cur, at: Date.now() });
-    if (storeList("boceto-favs", favs.slice(0, 120))) { renderLists(); setStatus(t("favSaved")); }
+    if (storeList("avatar-pic-favs", favs.slice(0, 120))) { renderLists(); setStatus(t("favSaved")); }
     else setStatus(t("favFail"));
   }
   function pushRecent(s) {
-    const list = loadList("boceto-recent").filter((f) => !sameDesign(Object.assign({}, DEFAULT_AVATAR, f.s), s));
+    const list = loadList("avatar-pic-recent").filter((f) => !sameDesign(Object.assign({}, DEFAULT_AVATAR, f.s), s));
     list.unshift({ s, at: Date.now() });
-    storeList("boceto-recent", list.slice(0, 24));
+    storeList("avatar-pic-recent", list.slice(0, 24));
     renderLists();
   }
   function renderList(boxId, name, openLabel, canDelete) {
@@ -379,15 +379,15 @@
     }));
   }
   function renderLists() {
-    renderList("favs", "boceto-favs", "favOpen", true);
-    renderList("recents", "boceto-recent", "recentOpen", false);
-    $("favEmpty").hidden = loadList("boceto-favs").length > 0;
-    $("recentEmpty").hidden = loadList("boceto-recent").length > 0;
+    renderList("favs", "avatar-pic-favs", "favOpen", true);
+    renderList("recents", "avatar-pic-recent", "recentOpen", false);
+    $("favEmpty").hidden = loadList("avatar-pic-favs").length > 0;
+    $("recentEmpty").hidden = loadList("avatar-pic-recent").length > 0;
   }
   function exportFavs() {
-    const favs = loadList("boceto-favs");
-    const blob = new Blob([JSON.stringify({ app: "boceto", version: 1, favs }, null, 1)], { type: "application/json" });
-    download(blob, "boceto-favoritos.json");
+    const favs = loadList("avatar-pic-favs");
+    const blob = new Blob([JSON.stringify({ app: "avatar-pic", version: 1, favs }, null, 1)], { type: "application/json" });
+    download(blob, "avatar-pic-favoritos.json");
     setStatus(t("favExported", favs.length));
   }
   async function importFavs(file) {
@@ -395,13 +395,13 @@
       const data = JSON.parse(await file.text());
       const incoming = (Array.isArray(data) ? data : data.favs || []).filter((f) => f && typeof f.s === "object");
       if (!incoming.length) throw new Error("empty");
-      const favs = loadList("boceto-favs");
+      const favs = loadList("avatar-pic-favs");
       let added = 0;
       for (const f of incoming) {
         const s = designState(sanitize(Object.assign({}, DEFAULT_AVATAR, APP_DEFAULTS, f.s)));
         if (!favs.some((x) => sameDesign(Object.assign({}, DEFAULT_AVATAR, x.s), s))) { favs.push({ s, at: f.at || Date.now() }); added++; }
       }
-      storeList("boceto-favs", favs);
+      storeList("avatar-pic-favs", favs);
       renderLists(); setStatus(t("favImported", added));
     } catch (e) { setStatus(t("favImportFail"), { ms: 5000 }); }
   }
@@ -424,7 +424,7 @@
 
   // ---------- export ----------
   const isTouch = (navigator.maxTouchPoints || 0) > 0 && matchMedia("(pointer: coarse)").matches;
-  const fileTag = () => `boceto-${state.hair}-${state.shirt}`;
+  const fileTag = () => `avatar-pic-${state.hair}-${state.shirt}`;
   function download(blob, filename) {
     const url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
@@ -513,7 +513,7 @@
       $("expand").setAttribute("aria-label", t(bigPreview ? "shrink" : "enlarge"));
       fitPreview();
     });
-    $("lang").addEventListener("click", () => { try { localStorage.setItem("boceto-lang", EN ? "es" : "en"); } catch (e) {} location.reload(); });
+    $("lang").addEventListener("click", () => { try { localStorage.setItem("avatar-pic-lang", EN ? "es" : "en"); } catch (e) {} location.reload(); });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !$("sheet").hidden) closeSheet();
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && undoStack.length) {

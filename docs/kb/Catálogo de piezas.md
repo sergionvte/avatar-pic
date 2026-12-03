@@ -1,6 +1,6 @@
 ---
 tipo: referencia
-tags: [boceto, catalogo]
+tags: [avatar-pic, catalogo]
 ---
 # Catálogo de piezas
 
