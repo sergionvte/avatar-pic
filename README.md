@@ -1,39 +1,63 @@
-# Avatar-pic
+<p align="center"><img src="icon.svg" width="96" alt="Avatar-pic icon"></p>
 
-Web app para crear avatares a tinta, en blanco y negro y con carácter. Hermana de [Tapiz](https://github.com/sergionvte/tapiz): misma interfaz y mismas costumbres.
+<h1 align="center">Avatar-pic</h1>
 
-Estilo tipo Notion (no una copia): línea negra gruesa y pareja, rasgos mínimos, sin textura. La cara queda sin relleno y los detalles (pelo, barba, sombrero, ropa) llevan un **tono de tinta**: negro, rayado, punteado o blanco.
+<p align="center">Black-and-white ink avatars with character.</p>
 
-- **Cara:** forma, orejas, ojos, mirada, cejas, nariz, boca, arrugas y marcas (ojeras, cicatriz, curita…), pecas/lunar, mejillas, hoyuelos y **proporciones** (inclinación de la cabeza, ancho y largo de la cara, separación y tamaño de ojos, altura de rasgos, nariz, ancho de boca).
-- **Pelo:** 19 peinados con variantes y su tono, 11 barbas, 9 bigotes y su tono.
-- **Accesorios:** lentes, sombreros y su tono, "algo que lo distinga" (audífonos, lápiz en la oreja, flor, palillo, arete en la nariz, cubrebocas, collar, bufanda, corbatín) y aretes.
-- **Ropa:** 15 prendas y su tono.
-- **Estilo:** 9 trazos (limpio, plumilla, marcador, tinta, pincel seco, lápiz, crayón, boceto, trazo rápido), 8 texturas de papel (grano, kraft, acuarela, arrugado, papel viejo, periódico, lienzo), color de línea, temblor, grosor, sombra en el cuello, forma (cuadrado, redondeado, círculo), **tamaño del avatar** (más o menos margen), fondo (18 colores o cualquiera) y 38 decoraciones de fondo en 5 grupos (formas, patrones, garabatos, divertidos, tech) con su color e intensidad suave, media o fuerte.
-- **Pixel art:** un interruptor cambia a un catálogo de piezas dibujadas a mano en 64×64 (estilo 16 bits): contorno de 1 pixel, luz de arriba a la izquierda y grises para sombras y brillos. Solo se muestran las piezas que tienen versión pixel. La descarga PNG y SVG sale en pixel art nítido.
-- **Reflejar** nariz y boca (botón junto al candado).
-- **Sorpréndeme** genera un avatar al azar; **Variar** deja las piezas y cambia tonos, mirada y proporciones. Los **candados** de cada grupo evitan que el azar toque lo que ya te gustó.
-- **Favoritos** y **Recientes** en el navegador, con exportar/importar como respaldo. Enlace para compartir un avatar.
-- Descarga **PNG** (512, 1024 o 2048 px, con fondo transparente opcional) o **SVG**.
+<p align="center"><a href="https://sergionvte.github.io/avatar-pic/"><b>Open Avatar-pic</b></a> · English · <a href="README.es.md">Español</a></p>
 
-Todo se dibuja en el navegador como SVG; no hay servidor, build ni dependencias.
+<p align="center"><img src="docs/imagenes/avatares.png" width="760" alt="Eight ink avatars with different hair, glasses, hats, beards and clothes"></p>
 
-## Código
+Avatar-pic is a web app for drawing avatars with thick, even ink lines. You choose each part or leave it to chance, and download the result as an image or a vector drawing. There’s no server and nothing to install. It’s available in English and Spanish, and follows your browser’s language.
 
-| Archivo | Qué hace |
-| --- | --- |
-| `js/parts.js` | Catálogo de piezas y su dibujo (lienzo 512 × 512) |
-| `js/pixel.js` | Sprites de pixel art hechos a mano (64×64), su armado por capas y la exportación a PNG o SVG |
-| `js/render.js` | Compone el SVG por capas, aplica el filtro del trazo (temblor, grano, fantasma) y la textura de papel |
-| `js/data.js` | Paletas, estado por defecto, recortes de miniaturas, candados |
-| `js/app.js` | Interfaz: pestañas, azar, deshacer, favoritos, exportación |
-| `js/i18n.js` | Textos en español e inglés |
+## What it does
 
-Documentación para mantenerlo: [`docs/kb/`](docs/kb/Avatar-pic.md) (compatible con Obsidian).
+| Section | Options |
+|---|---|
+| **Face** | 8 shapes, 16 kinds of eyes, 24 mouths, 11 noses, eyebrows, ears, wrinkles, freckles, blush and dimples, plus proportions and gaze |
+| **Hair** | 19 hairstyles with variants, 10 beards and 8 mustaches |
+| **Accessories** | 13 pairs of glasses, 11 hats, 5 kinds of earrings and 9 extras, such as headphones, a flower or a scarf |
+| **Clothes** | 15 garments |
+| **Style** | 9 strokes, 7 paper textures, 38 background decorations, 18 background colors or any other, shape and size |
 
-## Probar en local
+Hair, beard, hat and clothes can be black, white, hatched or dotted.
 
-Abre `index.html` en el navegador (no necesita servidor).
+- **Pixel art:** a switch changes to parts drawn by hand at 64 × 64. Only the parts that have a pixel version are shown.
+- **Surprise me** creates a random avatar. **Vary** keeps the parts and changes tones, gaze and proportions.
+- **Locks** keep chance away from what you already like.
+- **Favorites and recents**, which you can export and import as a backup, and a link to share each avatar.
+- **Download** as PNG, at 512, 1024 or 2048 px and with an optional transparent background, or as SVG.
 
-## Publicar
+## Privacy
 
-GitHub Pages → *Deploy from a branch* → `main` / raíz. Ver [`docs/kb/Publicar en GitHub Pages.md`](docs/kb/Publicar%20en%20GitHub%20Pages.md).
+Avatars are drawn and stored in your browser. The page only downloads its typefaces from Google Fonts.
+
+## Known limitations
+
+- Pixel art has fewer parts than the ink style.
+- Favorites don’t sync between devices: use export and import.
+
+## Development
+
+Plain HTML, CSS and JavaScript, with no dependencies or build step. Open `index.html` in the browser.
+
+| File | What it does |
+|---|---|
+| `js/parts.js` | Catalog of parts and how each is drawn, on a 512 × 512 canvas |
+| `js/pixel.js` | Pixel art sprites and their export |
+| `js/render.js` | Puts the layers together and applies the stroke and paper |
+| `js/data.js` | Palettes, strokes, default avatar and thumbnail crops |
+| `js/app.js` | Interface, random, undo, favorites and export |
+| `js/i18n.js` | English and Spanish |
+
+[`docs/kb/`](docs/kb/Avatar-pic.md) explains the architecture, the decisions and [how to add a part](docs/kb/C%C3%B3mo%20agregar%20una%20pieza.md) (in Spanish).
+
+When you change a JS or CSS file, raise the `?v=` number in `index.html`. Every push to `main` is published with GitHub Pages.
+
+## License
+
+No license has been chosen yet. As long as there’s no `LICENSE` file, all rights are reserved.
+
+---
+
+One of [my tools](https://github.com/sergionvte/tools). It shares its interface with [Tapiz](https://github.com/sergionvte/tapiz).
